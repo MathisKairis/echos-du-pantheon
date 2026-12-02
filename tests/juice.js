@@ -1,0 +1,113 @@
+'use strict';
+// Fluidité : vol de carte, éventail, traînée de vie, dissolution, secousse, fondu, son coupé persistant, mouvement réduit.
+// node tests/juice.js ; SHOTS_DIR=... pour les captures en cours d'animation.
+const path = require('path');
+const { openGame, watchBook } = require('./helpers');
+const dir = process.env.SHOTS_DIR;
+const fails = [];
+const check = (ok, msg) => { if (!ok) fails.push(msg); };
+
+// Partie #debug, toutes les pages du livre déjà lues (aucune fenêtre ne gêne)
+async function open(viewport, extra = {}, init = null) {
+  const g = await openGame(viewport, {}, { hash: '#debug', init: watchBook, touch: viewport.width < 800 });
+  await g.page.evaluate(x => localStorage.setItem('edp-meta-v1', JSON.stringify({ earned: 100, book: BOOK.map(p => p.id), ...x })), extra);
+  if (init) await g.page.addInitScript(init);
+  await g.page.reload(); await g.page.waitForTimeout(200);
+  return g;
+}
+const frappe = '.hand .card:not(.nope):has-text("Frappe")';
+const handSize = p => p.$$eval('.hand .card', c => c.length);
+
+(async () => {
+  // 1. Son coupé : bouton sur le titre, persistant après rechargement
+  {
+    const g = await open({ width: 1280, height: 800 });
+    await g.page.click('#btn-mute');
+    check(await g.page.getAttribute('#btn-mute', 'aria-label') === 'Activer le son', '(1) aria-label après coupure');
+    check(await g.page.getAttribute('#btn-mute', 'aria-pressed') === 'true', '(1) aria-pressed != true');
+    check(await g.page.evaluate(() => document.activeElement.id) === 'btn-mute', '(1) le focus quitte le bouton son');
+    await g.page.keyboard.press('Enter'); // au clavier : rebascule, focus conservé
+    check(await g.page.getAttribute('#btn-mute', 'aria-pressed') === 'false' && await g.page.evaluate(() => document.activeElement.id) === 'btn-mute', '(1) bascule au clavier');
+    await g.page.keyboard.press('Enter');
+    await g.page.reload(); await g.page.waitForTimeout(200);
+    check(await g.page.getAttribute('#btn-mute', 'aria-label') === 'Activer le son', '(1) son coupé non persistant');
+    check(await g.page.evaluate(() => JSON.parse(localStorage.getItem('edp-meta-v1')).mute === true), '(1) meta.mute != true');
+    await g.page.evaluate(() => __edp.screen('map'));
+    check(!!(await g.page.$('.hud #btn-mute')), '(1) #btn-mute absent du HUD');
+    check(!g.errors.length, '(1) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  // 2. Mouvements normaux, aux deux tailles (captures en cours d'animation)
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const g = await open(vp), p = g.page, tag = `${vp.width}x${vp.height}`;
+    // main de 10 = tout le deck (5 Frappe garanties) ; seules les 5 cartes ajoutées au 2e rendu sont distribuées
+    await p.evaluate(() => __edp.debugCombat(['harpie'], 10));
+    check(await p.$$eval('.hand .card.deal', c => c.length) === 5, `(2) ${tag} pioche : seules les 5 nouvelles cartes en éventail`);
+    await p.waitForTimeout(450);
+    await p.$eval(frappe, e => e.click()); // main recouverte (et carte survolée agrandie) : clic direct
+    await p.waitForTimeout(110);
+    check(!!(await p.$('.card.flying')), `(2) ${tag} pas de carte en vol`);
+    if (dir) await p.screenshot({ path: path.join(dir, `anim-vol-${tag}.png`) });
+    await p.waitForFunction(() => document.querySelectorAll('.hand .card').length === 9, null, { timeout: 2000 });
+    const bar = await p.$eval('.foe .bar', b => ({ trail: b.querySelector('.trail').getBoundingClientRect().width, fill: b.querySelector('.fill').getBoundingClientRect().width }));
+    check(bar.trail > bar.fill + 1, `(2) ${tag} pas de traînée blanche (${bar.trail} / ${bar.fill})`);
+    check(await p.$$eval('.hand .card.deal', c => c.length) === 0, `(2) ${tag} animation d'entrée rejouée sur des cartes déjà en main`);
+    if (dir) { await p.waitForTimeout(120); await p.screenshot({ path: path.join(dir, `anim-coup-${tag}.png`) }); }
+    // Gros coup : secousse ; coup fatal : dissolution
+    await p.waitForTimeout(300);
+    await p.evaluate(() => { __edp.C.P.st.str = 30; });
+    if (await p.$(frappe)) {
+      await p.$eval(frappe, e => e.click()); // main recouverte (et carte survolée agrandie) : clic direct
+      await p.waitForFunction(() => document.querySelectorAll('.hand .card').length === 8, null, { timeout: 2000 });
+      check(await p.evaluate(() => document.getElementById('app').classList.contains('shake')), `(2) ${tag} pas de secousse à ≥ 15 dégâts`);
+      check(!!(await p.$('.foe.dying')), `(2) ${tag} l'ennemi vaincu ne se dissout pas`);
+      if (dir) { await p.waitForTimeout(150); await p.screenshot({ path: path.join(dir, `anim-dissolution-${tag}.png`) }); }
+    } else fails.push(`(2) ${tag} pas de 2e Frappe en main`);
+    // Fondu : à l'arrivée sur un écran, pas à un nouveau rendu du même écran
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => { __edp.screen('shop'); __edp.run.gold = 999; });
+    check(!!(await p.$('.screen.shop.enter')), `(2) ${tag} pas de fondu à l'entrée de la boutique`);
+    await p.evaluate(() => { __edp.screen('shop'); });
+    await p.click('.shop-item:not(.sold)');
+    check(!(await p.$('.screen.shop.enter')), `(2) ${tag} fondu rejoué après un achat`);
+    check(!g.errors.length, `(2) ${tag} erreurs : ` + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  // 3. Mouvement réduit : ni vol ni secousse, la carte s'applique tout de suite
+  {
+    const g = await open({ width: 1280, height: 800 }), p = g.page;
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.evaluate(() => {
+      __edp.debugCombat(['cyclope'], 5); __edp.C.P.st.str = 30;
+      window.__flew = false;
+      new MutationObserver(() => { if (document.querySelector('.card.flying')) window.__flew = true; }).observe(document.body, { childList: true });
+    });
+    await p.$eval(frappe, e => e.click()); // main recouverte (et carte survolée agrandie) : clic direct
+    check(await handSize(p) === 4, '(3) la carte ne s\'applique pas immédiatement');
+    check(!(await p.evaluate(() => window.__flew)), '(3) carte en vol malgré le mouvement réduit');
+    check(!(await p.evaluate(() => document.getElementById('app').classList.contains('shake'))), '(3) secousse malgré le mouvement réduit');
+    check(!g.errors.length, '(3) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  // 4. Element.animate qui plante : la carte s'applique quand même, le combat continue (pas de blocage busy)
+  {
+    const g = await open({ width: 1280, height: 800 }, {}, () => { Element.prototype.animate = () => { throw new Error('animate KO'); }; }), p = g.page;
+    await p.evaluate(() => __edp.debugCombat(['harpie'], 5));
+    await p.waitForTimeout(450);
+    await p.$eval(frappe, e => e.click());
+    await p.waitForTimeout(100);
+    check(await handSize(p) === 4, '(4) carte non appliquée quand animate échoue');
+    check(!(await p.evaluate(() => __edp.busy)), '(4) busy reste bloqué');
+    await p.click('#btn-end');
+    await p.waitForFunction(() => document.querySelectorAll('.hand .card').length === 5 && !document.querySelector('#btn-end[disabled]'), null, { timeout: 8000 })
+      .catch(() => fails.push('(4) le tour suivant ne revient pas'));
+    check(!g.errors.length, '(4) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  if (fails.length) { console.log('FAIL\n' + fails.join('\n')); process.exit(1); }
+  console.log('juice PASS' + (dir ? ' (captures : ' + dir + ')' : ''));
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });

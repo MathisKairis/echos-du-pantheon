@@ -2,6 +2,19 @@
 /* Échos du Panthéon — moteur du jeu. Rendu DOM, sprites pixel art dans assets/sprites/. */
 (() => {
   const app = document.getElementById('app');
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // pas de vol ni de secousse
+  const FLY_MS = 250;
+  // Fondu d'entrée seulement quand le type d'écran change (pas à chaque action de combat ni achat)
+  let lastScreen = '';
+  new MutationObserver(() => {
+    const s = app.querySelector(':scope > .screen');
+    if (!s) return;
+    if (s.classList[1] !== lastScreen) s.classList.add('enter');
+    lastScreen = s.classList[1];
+  }).observe(app, { childList: true });
+  app.addEventListener('animationend', e => { if (e.target === app) app.classList.remove('shake'); });
+  // Petit son sur tous les boutons
+  document.addEventListener('click', e => { if (e.target.closest?.('button:not(:disabled), .mnode, .char')) SFX.play('click'); }, true);
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
@@ -84,9 +97,10 @@
     const bless = {}, mb = m.bless && typeof m.bless === 'object' ? m.bless : {};
     BLESSINGS.forEach(b => { const l = Math.min(b.max, num(mb[b.id])); if (l) bless[b.id] = l; });
     const book = Array.isArray(m.book) ? BOOK.map(p => p.id).filter(id => m.book.includes(id)) : [];
-    return { shards: num(m.shards), earned: num(m.earned), runs: num(m.runs), wins: num(m.wins), bless, book };
+    return { shards: num(m.shards), earned: num(m.earned), runs: num(m.runs), wins: num(m.wins), bless, book, mute: m.mute === true };
   }
   let meta = loadMeta();
+  SFX.muted = meta.mute;
   const saveMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch { /* stockage indisponible */ } };
   const unlocked = id => meta.earned >= CHARACTERS[id].unlock;
 
@@ -227,7 +241,7 @@
         <div class="relics">${run.relics.map(r => `<span class="relic" ${tipAttr(`<b>${esc(RELICS[r].name)}</b><br>${esc(RELICS[r].desc)}`)}>${spr('relic_' + r, 'relic-ico')}</span>`).join('')}</div>
         <div class="pots">${pots}</div>
         <button class="btn small" id="btn-deck" ${tipAttr('Voir toutes vos cartes')}>🂠 Deck ${run.deck.length}</button>
-        ${bookBtn}
+        ${bookBtn}${muteBtn()}
       </div>
     </div>`;
   }
@@ -323,7 +337,9 @@
       return { uid: 'e' + k, id, name: d.name, hp, maxHp: hp, block: 0, st: {}, mi: d.elite || d.boss ? 0 : rnd(0, d.moves.length - 1), intent: null };
     });
     const P = { uid: 'p', isPlayer: true, name: CHARACTERS[run.char].name, block: 0, st: {}, get hp() { return run.hp; }, set hp(v) { run.hp = v; }, get maxHp() { return run.maxHp; } };
-    C = { kind, enemies, P, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false };
+    C = { kind, enemies, P, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
+      // Animations : on ne rejoue que ce qui change d'un rendu à l'autre
+      shown: new Set(), hpShown: {}, died: {}, shake: false };
     if (hasRelic('egide')) P.block += 6;
     if (hasRelic('mala')) P.st.serenity = 2;
     if (hasRelic('trident')) P.st.str = 1;
@@ -359,6 +375,8 @@
     tgt.block -= absorbed; dmg -= absorbed;
     tgt.hp = Math.max(0, tgt.hp - dmg);
     floaters.push({ uid: tgt.uid, text: dmg > 0 ? `-${dmg}` : 'Bloqué', cls: dmg > 0 ? 'dmg' : 'blk' });
+    SFX.play(dmg > 0 ? 'hit' : 'block');
+    if (dmg >= 15 && C) C.shake = true;
     if (src && tgt.st.thorns && src.hp > 0) damage(src, tgt.st.thorns, null);
     if (tgt.isPlayer) reviveCheck();
     else if (tgt.hp <= 0) { tgt.block = 0; run.kills++; }
@@ -374,11 +392,11 @@
       damage(t, calcDmg(C.P, t, base), C.P);
       if (curCard && cdef(curCard).type === 'attaque' && C.P.st.venom && t.hp > 0) G.apply(t, 'poison', C.P.st.venom);
     },
-    block(n) { C.P.block += n; if (n > 0) floaters.push({ uid: 'p', text: `+${n} armure`, cls: 'blk' }); },
+    block(n) { C.P.block += n; if (n > 0) { floaters.push({ uid: 'p', text: `+${n} armure`, cls: 'blk' }); SFX.play('block'); } },
     apply(t, st, n) { if (n > 0 && t.hp > 0) t.st[st] = (t.st[st] || 0) + n; },
     draw(n) { drawCards(n); },
     energy(n) { C.energy += n; },
-    heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); },
+    heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); SFX.play('heal'); },
     loseHp(n) { run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, cls: 'dmg' }); reviveCheck(); },
   };
 
@@ -395,6 +413,7 @@
       const p = ent.st.poison;
       ent.hp = Math.max(0, ent.hp - p);
       floaters.push({ uid: ent.uid, text: `-${p} ☥`, cls: 'poi' });
+      SFX.play('poison');
       ent.st.poison = p - 1;
       if (ent.isPlayer) reviveCheck();
       else if (ent.hp <= 0) { ent.block = 0; run.kills++; }
@@ -418,10 +437,12 @@
     banner(intro || 'Votre tour', intro ? 'red' : 'gold');
   }
 
-  function playCard(c, target) {
+  async function playCard(c, target) {
     const d = cdef(c), cost = ccost(c);
-    if (cost > C.energy || busy) return;
+    if (cost > C.energy || busy || C.over) return;
     hideTip();
+    SFX.play('card');
+    await flyCard(c, target);
     C.energy -= cost;
     C.hand = C.hand.filter(x => x.uid !== c.uid);
     curCard = c;
@@ -430,6 +451,30 @@
     if (d.type === 'pouvoir' || d.exhaust) C.exhaust.push(c); else C.discard.push(c);
     C.sel = null;
     if (!checkEnd()) renderCombat();
+  }
+
+  // Clone de la carte qui vole vers sa cible (ou vers le héros) ; clics bloqués (busy) pendant le vol
+  async function flyCard(c, target) {
+    const el = app.querySelector(`.hand .card[data-uid="${c.uid}"]`);
+    const to = app.querySelector(`.ent[data-uid="${target ? target.uid : 'p'}"] .unit`);
+    if (!el || !to || calm() || window.__edp?.fast || typeof el.animate !== 'function') return;
+    busy = true;
+    let fly = null;
+    try {
+      const a = el.getBoundingClientRect(), b = to.getBoundingClientRect();
+      fly = el.cloneNode(true);
+      fly.classList.add('flying'); fly.classList.remove('sel');
+      Object.assign(fly.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', fontSize: getComputedStyle(el).fontSize });
+      document.body.appendChild(fly);
+      el.style.visibility = 'hidden';
+      const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
+      fly.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(.35) rotate(10deg)`, opacity: .4 }],
+        { duration: FLY_MS, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+      await sleep(FLY_MS);
+    } catch { /* animation indisponible : la carte s'applique sans vol */ } finally {
+      fly?.remove();
+      busy = false; // jamais bloqué, même si l'animation échoue
+    }
   }
 
   async function endTurn() {
@@ -472,8 +517,8 @@
 
   function checkEnd() {
     if (C.over) return true;
-    if (run.hp <= 0) { C.over = true; renderCombat(); setTimeout(() => endRun(false), 900); return true; }
-    if (!alive().length) { C.over = true; renderCombat(); banner('Victoire !', 'gold'); setTimeout(winCombat, 900); return true; }
+    if (run.hp <= 0) { C.over = true; SFX.play('lose'); renderCombat(); setTimeout(() => endRun(false), 900); return true; }
+    if (!alive().length) { C.over = true; SFX.play('win'); renderCombat(); banner('Victoire !', 'gold'); setTimeout(winCombat, 900); return true; }
     return false;
   }
 
@@ -496,6 +541,7 @@
     `<span class="st ${STATUS[k].good ? 'good' : 'bad'}" ${tipAttr(`<b>${STATUS[k].name} ${n}</b><br>${esc(STATUS[k].desc(n))}`)}>${STATUS[k].icon} ${n}</span>`).join('')}</div>`;
   const barHtml = ent => `<div class="bar ${ent.block ? 'shielded' : ''}">
       ${ent.block ? `<em class="blockb" ${tipAttr(`<b>Armure ${ent.block}</b><br>Absorbe les prochains dégâts.`)}>🛡 ${ent.block}</em>` : ''}
+      <div class="trail" style="width:${(C.hpShown[ent.uid] ?? ent.hp) / ent.maxHp * 100}%" data-to="${ent.hp / ent.maxHp * 100}"></div>
       <div class="fill" style="width:${ent.hp / ent.maxHp * 100}%"></div><span>${ent.hp} / ${ent.maxHp}</span></div>`;
 
   // Aperçu des dégâts de la carte sélectionnée sur chaque ennemi
@@ -524,7 +570,7 @@
           <div class="foes">${C.enemies.map(e => {
             const it = e.hp > 0 ? intentInfo(e) : null;
             return `
-            <div class="ent foe ${e.hp <= 0 ? 'dead' : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}">
+            <div style="--dt:-${dyingFor(e)}ms" class="ent foe ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}">
               <div class="intent-space">${it ? `<div class="intent" ${tipAttr(it.text)}>${it.html}</div>` : ''}</div>
               ${previewOn(e)}
               ${spr('enemy_' + e.id, 'unit')}
@@ -539,7 +585,7 @@
               <b>${C.energy}</b><small>/ ${C.maxEnergy}</small></div>
             <button class="pile" id="pile-draw" ${tipAttr('Pioche : cartes restantes. Clic pour voir.')}>🂠 <b>${C.draw.length}</b><small>Pioche</small></button>
           </div>
-          <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''}`)
+          <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
             .replace('<div class="cost">', `<div class="key">${i + 1}</div><div class="cost">`)).join('')}</div>
           <div class="side">
             <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E)')}>Fin du tour</button>
@@ -566,9 +612,23 @@
     }));
     app.querySelector('.combat').addEventListener('contextmenu', ev => { ev.preventDefault(); cancelSel(); });
     fitHand();
+    animateCombat();
     flushFloaters();
     // Page « effets » différée : jamais pendant le tour ennemi (busy), affichée au rendu suivant
     if (!busy && !C.over && [P, ...C.enemies].some(e => e.hp > 0 && BOOK_ST.some(k => e.st[k] > 0))) bookTrigger('status');
+  }
+  // Ne joue que ce qui a changé depuis le rendu précédent (le DOM est recréé à chaque action)
+  // Dissolution : un nouveau rendu pendant les 700 ms reprend l'animation où elle en était (animation-delay négatif)
+  const DIE_MS = 700;
+  const dyingFor = e => (C.died[e.uid] == null ? 0 : Math.round(performance.now() - C.died[e.uid]));
+  function animateCombat() {
+    let k = 0;
+    app.querySelectorAll('.hand .card.deal').forEach(el => { el.style.animationDelay = (k++ * 40) + 'ms'; });
+    C.shown = new Set(C.hand.map(c => c.uid));
+    app.querySelectorAll('.bar .trail').forEach(t => { void t.offsetWidth; t.style.width = t.dataset.to + '%'; });
+    [C.P, ...C.enemies].forEach(e => { C.hpShown[e.uid] = e.hp; if (e.hp <= 0 && !e.isPlayer && C.died[e.uid] == null) C.died[e.uid] = performance.now(); });
+    if (C.shake && !calm()) { app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake'); }
+    C.shake = false;
   }
   // Recouvrement des cartes calculé sur la largeur réelle de la main (dépend de l'écran)
   function fitHand() {
@@ -695,17 +755,17 @@
       app.querySelectorAll('.shop-item:not(.sold)').forEach(el => el.addEventListener('click', () => {
         const s = cards[+el.dataset.k];
         if (run.gold < s.price) return toast('Pas assez d\'or');
-        run.gold -= s.price; s.sold = true; run.deck.push(s.c); hideTip(); render();
+        run.gold -= s.price; s.sold = true; run.deck.push(s.c); SFX.play('coin'); hideTip(); render();
       }));
       app.querySelectorAll('.relic-buy').forEach(el => el.addEventListener('click', () => {
-        const s = relics[+el.dataset.k]; run.gold -= s.price; s.sold = true; addRelic(s.r); hideTip(); render();
+        const s = relics[+el.dataset.k]; run.gold -= s.price; s.sold = true; addRelic(s.r); SFX.play('coin'); hideTip(); render();
       }));
       app.querySelectorAll('.pot-buy').forEach(el => el.addEventListener('click', () => {
         const s = pots[+el.dataset.k];
         if (!givePotion(s.p)) return;
-        run.gold -= s.price; s.sold = true; hideTip(); render();
+        run.gold -= s.price; s.sold = true; SFX.play('coin'); hideTip(); render();
       }));
-      document.getElementById('s-rem').addEventListener('click', () => removeFlow(() => { run.gold -= removePrice; removePrice = -1; render(); }, render));
+      document.getElementById('s-rem').addEventListener('click', () => removeFlow(() => { run.gold -= removePrice; removePrice = -1; SFX.play('coin'); render(); }, render));
       document.getElementById('s-leave').addEventListener('click', showMap);
     };
     render();
@@ -785,7 +845,19 @@
   let book = null; // { el, pages, k, toc, thens }
   const BOOK_ST = ['str', 'weak', 'vuln', 'poison', 'serenity']; // statuts expliqués par la page « effets »
   const bookBtn = `<button class="btn small" id="btn-book" aria-label="Grimoire" ${tipAttr('<b>Le Grimoire</b><br>Toutes les règles du jeu, à relire quand tu veux.')}>📖 <span class="lbl">Grimoire</span></button>`;
-  const bindBookBtn = () => document.getElementById('btn-book')?.addEventListener('click', () => openBook());
+  // Boutons du HUD et du titre : Grimoire + son (le bouton son se redessine lui-même)
+  // Mis à jour sur place : le focus clavier reste sur le bouton
+  const bindMute = () => document.getElementById('btn-mute')?.addEventListener('click', e => {
+    meta.mute = SFX.muted = !meta.mute; saveMeta();
+    const b = e.currentTarget;
+    b.textContent = meta.mute ? '🔇' : '🔊';
+    b.setAttribute('aria-label', meta.mute ? 'Activer le son' : 'Couper le son');
+    b.setAttribute('aria-pressed', meta.mute);
+    b.dataset.tip = meta.mute ? 'Son coupé : clic pour le remettre' : 'Couper le son';
+    hideTip();
+  });
+  const bindBookBtn = () => { document.getElementById('btn-book')?.addEventListener('click', () => openBook()); bindMute(); };
+  const muteBtn = () => `<button class="btn small" id="btn-mute" aria-pressed="${meta.mute}" aria-label="${meta.mute ? 'Activer le son' : 'Couper le son'}" ${tipAttr(meta.mute ? 'Son coupé : clic pour le remettre' : 'Couper le son')}>${meta.mute ? '🔇' : '🔊'}</button>`;
   const markSeen = id => { if (!meta.book.includes(id)) { meta.book.push(id); saveMeta(); } };
 
   function bookTrigger(trigger) {
@@ -838,6 +910,7 @@
     }
   }
   function renderBook() {
+    SFX.play('page');
     const b = book, n = b.pages.length, focusId = document.activeElement?.id;
     hideTip();
     if (b.k < 0) {
@@ -913,7 +986,7 @@
         <span ${tipAttr('Gagnés à chaque partie selon votre progression. Débloquent des héros et achètent des Bénédictions.')}>✧ ${meta.shards} Éclats divins</span>
         <button class="btn small" id="btn-bless">Bénédictions</button>
         <button class="btn small" id="btn-rules">Comment jouer</button>
-        ${bookBtn}
+        ${bookBtn}${muteBtn()}
       </div>
     </div>`;
     bindBookBtn();
@@ -952,12 +1025,12 @@
   // Hook de test, inactif en jeu normal (index.html#debug seulement)
   if (location.hash === '#debug') {
     window.__edp = {
+      fast: false, // true : pas de vol de carte (bots de test plus rapides)
       get busy() { return busy; }, get C() { return C; }, get run() { return run; },
       debugCombat(ids, handSize = 5, kind) {
         if (!run) newRun('hoplite');
         startCombat(ids, kind || (ids.some(id => ENEMIES[id].boss) ? 'boss' : ids.some(id => ENEMIES[id].elite) ? 'elite' : 'combat'));
-        drawCards(handSize - C.hand.length);
-        renderCombat();
+        if (handSize > C.hand.length) { drawCards(handSize - C.hand.length); renderCombat(); }
       },
       // Affiche directement un écran de partie : map, shop, rest, reward, event (arg = id d'événement)
       screen(name, arg) {

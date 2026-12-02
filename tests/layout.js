@@ -59,6 +59,8 @@ function audit(combat) {
     await p.mouse.move(0, 0);
     const check = async (label, combat = false) => {
       await p.waitForTimeout(150);
+      // on mesure la position finale : attendre la fin de la distribution des cartes (éventail)
+      await p.waitForFunction(() => !document.getAnimations().some(a => a.animationName === 'deal' && a.playState === 'running'));
       if (dir) await p.screenshot({ path: path.join(dir, `${label}-${tag}.png`) });
       (await p.evaluate(audit, combat)).forEach(m => fails.push(`${tag} ${label} : ${m}`));
     };

@@ -131,14 +131,21 @@ b.gold { color: var(--gold); }
 .foe.targetable { cursor: crosshair; }
 .foe.targetable .unit { filter: drop-shadow(0 0 6px var(--red)) drop-shadow(0 6px 4px #000a); }
 .foe.targetable:hover .unit { filter: drop-shadow(0 0 12px var(--red)) brightness(1.15); }
-.foe.dead { opacity: 0; transition: opacity .6s; pointer-events: none; }
+.foe.dead { opacity: 0; pointer-events: none; }
+/* Ennemi vaincu : se dissout une seule fois (au rendu où ses PV tombent à 0) */
+.foe.dying { pointer-events: none; animation: fadeOut .7s ease-in var(--dt, 0ms) forwards; }
+.ent.foe.dying .unit { animation: dissolve .7s ease-in var(--dt, 0ms) forwards; }
+@keyframes dissolve { 30% { filter: brightness(3) sepia(1) hue-rotate(-30deg); } to { filter: brightness(3) blur(4px); transform: translateY(-14px) scale(1.15, .6); opacity: 0; } }
+@keyframes fadeOut { 60% { opacity: 1; } to { opacity: 0; } }
 .foe.lunge .unit { animation: lunge .35s ease-out; }
 @keyframes lunge { 40% { transform: translateX(-40px); } }
 .ent.hurt .unit { animation: hurt .35s; }
 @keyframes hurt { 25% { transform: translateX(6px); filter: brightness(2) sepia(1) hue-rotate(-50deg); } 75% { transform: translateX(-6px); } }
 .ename { font-size: 15px; line-height: 1.1; text-shadow: 1px 1px 0 #000, 0 0 6px #000; }
 .bar { position: relative; width: min(160px, 100%); height: 20px; background: #2b0f12; border: 2px solid #000; border-radius: 4px; }
-.bar .fill { height: 100%; background: linear-gradient(#ff6a55, #b8281c); transition: width .3s; border-radius: 2px; }
+.bar .fill { position: relative; height: 100%; background: linear-gradient(#ff6a55, #b8281c); border-radius: 2px; }
+/* Traînée blanche : part des PV affichés au rendu précédent et rattrape la vraie valeur */
+.bar .trail { position: absolute; left: 0; top: 0; height: 100%; background: #fff; border-radius: 2px; transition: width .45s ease-in .25s; }
 .bar.shielded { border-color: var(--blue); box-shadow: 0 0 6px var(--blue); }
 .bar span { position: absolute; inset: 0; font-size: 14px; line-height: 16px; text-shadow: 1px 1px 0 #000; }
 .blockb { position: absolute; left: -50px; top: -5px; font-style: normal; background: #1c3f5c; border: 2px solid var(--blue); border-radius: 8px;
@@ -296,4 +303,18 @@ b.gold { color: var(--gold); }
   .btn.end { font-size: 14px; padding: 8px 6px; }
   .card { height: calc(var(--cw) * 1.35); font-size: calc(var(--cw) * .11); } .cart { height: 3.2em; } .cardart { width: 3em; height: 3em; }
   .ctype { display: none; } /* place gagnée pour la description */
+}
+
+/* ---------- Fluidité : fondu d'écran, secousse, carte en vol, pioche en éventail */
+.screen.enter { animation: screenIn .18s ease-out; }
+@keyframes screenIn { from { opacity: 0; } }
+#app.shake { animation: shake .32s linear; }
+@keyframes shake { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+.card.flying { position: fixed; z-index: 40; margin: 0; pointer-events: none; }
+.hand .card.deal { animation: deal .28s ease-out backwards; }
+@keyframes deal { from { opacity: 0; transform: translate(-60px, 50px) rotate(-12deg) scale(.7); } }
+@media (prefers-reduced-motion: reduce) {
+  #app.shake, .hand .card.deal, .screen.enter, .foe.dying, .ent.foe.dying .unit { animation: none; }
+  .foe.dying { opacity: 0; }
+  .bar .trail { transition: none; }
 }
