@@ -1,0 +1,127 @@
+[
+ {
+  "label": "hero_hoplite",
+  "asset_id": "98bc0fe7-6008-4744-bcdd-b42260fd37c5",
+  "sha12": "c0bb0fce4bbe"
+ },
+ {
+  "label": "hero_pretresse",
+  "asset_id": "c87bea87-c0a4-42ab-ac1c-4cddd0fb16e7",
+  "sha12": "f8ea6be1ae45"
+ },
+ {
+  "label": "hero_moine",
+  "asset_id": "fccf3e30-55f6-4cba-b401-d58b531a99b1",
+  "sha12": "39fef1748cbf"
+ },
+ {
+  "label": "enemy_harpie",
+  "asset_id": "557d7d73-55a3-4ac9-9d8c-17a759217a56",
+  "sha12": "504f1c1c64c3"
+ },
+ {
+  "label": "enemy_scarabee",
+  "asset_id": "e65e3caa-7869-4ee6-a12c-037e8b1f83a7",
+  "sha12": "895e53b1b0b6"
+ },
+ {
+  "label": "enemy_preta",
+  "asset_id": "00abaa5a-65ef-491a-a903-558a26b926cc",
+  "sha12": "94502b422194"
+ },
+ {
+  "label": "enemy_momie",
+  "asset_id": "5d8572a7-65e4-403e-a03b-611590114a1d",
+  "sha12": "bc6496d1fbc8"
+ },
+ {
+  "label": "enemy_chacal",
+  "asset_id": "e31890c3-0aee-4d39-a7f2-52bebe4496ac",
+  "sha12": "d9250d9cb3a5"
+ },
+ {
+  "label": "enemy_cyclope",
+  "asset_id": "c3ca9d65-df66-4113-bd16-da370b227597",
+  "sha12": "38cd100d2158"
+ },
+ {
+  "label": "enemy_sphinx",
+  "asset_id": "ddb803d0-0f5b-4e4b-8d16-00a8fc49307f",
+  "sha12": "3cd0f705667c"
+ },
+ {
+  "label": "enemy_asura",
+  "asset_id": "a4ef33bf-c909-4c9d-bd29-b986f69e3736",
+  "sha12": "3c0ae153699d"
+ },
+ {
+  "label": "enemy_apophis",
+  "asset_id": "b20b1123-9fc6-4efa-82e7-5240f071043d",
+  "sha12": "29c179acdf49"
+ },
+ {
+  "label": "bg_temple",
+  "asset_id": "1f4c2893-c5bf-45d2-bb85-471c8ed75759",
+  "sha12": "b4e9701f621a"
+ },
+ {
+  "label": "bg_boss",
+  "asset_id": "81ed272d-cc21-4c12-9a58-9d79c5962f0f",
+  "sha12": "19cdad38f280"
+ },
+ {
+  "label": "bg_elite",
+  "asset_id": "a5604e6d-0f16-4a1d-bcea-0484fa1a574a",
+  "sha12": "744429300ac0"
+ },
+ {
+  "label": "enemy_satyre",
+  "asset_id": "1b278bf7-2a7f-4c17-91d1-b7579443f3e0",
+  "sha12": "fbeeaf907e7a"
+ },
+ {
+  "label": "sheet_relics_1",
+  "asset_id": "36ed7f7a-85fe-42cd-8bd1-a07000b64948",
+  "note": "d\u00e9coup\u00e9e en relic_ankh..relic_trident"
+ },
+ {
+  "label": "sheet_relics_2",
+  "asset_id": "8a7b7d10-b8eb-4510-9e82-c30bbf05374d",
+  "note": "d\u00e9coup\u00e9e en relic_egide..relic_ambroisie"
+ },
+ {
+  "label": "npc_marchand",
+  "asset_id": "4155600c-59e5-4c57-b492-dcf1750d3e73",
+  "sha12": "e48096c74608"
+ },
+ {
+  "label": "scene_autel",
+  "asset_id": "bd882c1d-730d-417c-847b-f9c55b597bc4",
+  "sha12": "c2d873857cc8"
+ },
+ {
+  "label": "sheet_events",
+  "asset_id": "9797a608-25ab-4bc4-bb52-3af561594fa7",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "sheet_cards_A",
+  "asset_id": "5efe13a7-2f03-4c39-a66c-963cf8ebf099",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "sheet_cards_B",
+  "asset_id": "51fed7de-f86f-49fd-b764-0c6fa91205d2",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "sheet_cards_C",
+  "asset_id": "0d88731b-a58a-40a5-b3c2-5ba87663a289",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "sheet_cards_D",
+  "asset_id": "491f7cb4-6aa2-4000-a762-d49755585031",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ }
+]

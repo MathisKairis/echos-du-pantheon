@@ -1,0 +1,212 @@
+'use strict';
+/*
+ * Échos du Panthéon — données du jeu (cartes, personnages, ennemis, reliques, événements).
+ * Les effets de cartes reçoivent `g` (API de combat, voir game.js), `v` (valeurs) et `t` (cible).
+ */
+
+const STATUS = {
+  str:      { name: 'Force',       icon: '⚔', good: true,  desc: n => `+${n} dégâts par coup.` },
+  weak:     { name: 'Faiblesse',   icon: '↓', good: false, desc: n => `Inflige 25% de dégâts en moins (${n} tour(s)).` },
+  vuln:     { name: 'Vulnérable',  icon: '✖', good: false, desc: n => `Subit 50% de dégâts en plus (${n} tour(s)).` },
+  poison:   { name: 'Malédiction', icon: '☥', good: false, desc: n => `Perd ${n} PV au début de son tour, puis diminue de 1.` },
+  serenity: { name: 'Sérénité',    icon: '❀', good: true,  desc: n => `Gagne ${n} armure à la fin du tour.` },
+  thorns:   { name: 'Épines',      icon: '✦', good: true,  desc: n => `Renvoie ${n} dégâts à chaque coup reçu.` },
+  venom:    { name: "Venin d'Apophis", icon: '§', good: true, desc: n => `Vos attaques appliquent ${n} Malédiction.` },
+  awaken:   { name: 'Éveil',       icon: '☀', good: true,  desc: n => `+${n} énergie au début du tour.` },
+};
+
+// ---------------------------------------------------------------- Cartes
+// type : attaque | compétence | pouvoir ; target : enemy | all | self
+const CARDS = {
+  // Communes de départ
+  frappe:   { name: 'Frappe', cost: 1, type: 'attaque', rarity: 'base', target: 'enemy',
+    v: { d: 6 }, vu: { d: 9 }, desc: v => `Inflige ${v.d} dégâts.`, play: (g, v, t) => g.hit(t, v.d) },
+  parade:   { name: 'Parade', cost: 1, type: 'compétence', rarity: 'base', target: 'self',
+    v: { b: 5 }, vu: { b: 8 }, desc: v => `Gagne ${v.b} armure.`, play: (g, v) => g.block(v.b) },
+
+  // ---- Hoplite d'Athéna (Grèce) : armure, force, gros coups
+  charge:   { name: 'Charge de phalange', cost: 2, type: 'attaque', rarity: 'base', target: 'enemy', pool: 'hoplite',
+    v: { d: 10, x: 2 }, vu: { d: 14, x: 2 }, desc: v => `Inflige ${v.d} dégâts. Applique ${v.x} Vulnérable.`,
+    play: (g, v, t) => { g.hit(t, v.d); g.apply(t, 'vuln', v.x); } },
+  lance:    { name: 'Lance de Persée', cost: 1, type: 'attaque', rarity: 'commune', pool: 'hoplite', target: 'enemy',
+    v: { d: 9 }, vu: { d: 13 }, desc: v => `Inflige ${v.d} dégâts.`, play: (g, v, t) => g.hit(t, v.d) },
+  egide:    { name: "Bouclier d'Égide", cost: 1, type: 'compétence', rarity: 'commune', pool: 'hoplite', target: 'self',
+    v: { b: 7, x: 1 }, vu: { b: 10, x: 1 }, desc: v => `Gagne ${v.b} armure. Applique ${v.x} Faiblesse à tous les ennemis.`,
+    play: (g, v) => { g.block(v.b); g.enemies().forEach(e => g.apply(e, 'weak', v.x)); } },
+  tourbillon: { name: 'Tourbillon spartiate', cost: 1, type: 'attaque', rarity: 'commune', pool: 'hoplite', target: 'all',
+    v: { d: 6 }, vu: { d: 9 }, desc: v => `Inflige ${v.d} dégâts à tous les ennemis.`,
+    play: (g, v) => g.enemies().forEach(e => g.hit(e, v.d)) },
+  phalange: { name: 'Mur de boucliers', cost: 2, type: 'compétence', rarity: 'commune', pool: 'hoplite', target: 'self',
+    v: { b: 14 }, vu: { b: 19 }, desc: v => `Gagne ${v.b} armure.`, play: (g, v) => g.block(v.b) },
+  titan:    { name: 'Défi du Titan', cost: 1, type: 'attaque', rarity: 'rare', pool: 'hoplite', target: 'enemy',
+    v: { p: 100 }, vu: { p: 150 }, desc: v => `Inflige des dégâts égaux à ${v.p}% de votre armure.`,
+    play: (g, v, t) => g.hit(t, Math.floor(g.player().block * v.p / 100)) },
+  ares:     { name: "Colère d'Arès", cost: 1, type: 'pouvoir', rarity: 'rare', pool: 'hoplite', target: 'self',
+    v: { x: 2 }, vu: { x: 3 }, desc: v => `Gagne ${v.x} Force.`, play: (g, v) => g.apply(g.player(), 'str', v.x) },
+  foudre:   { name: 'Foudre de Zeus', cost: 2, type: 'attaque', rarity: 'rare', pool: 'hoplite', target: 'enemy',
+    v: { d: 20 }, vu: { d: 27 }, desc: v => `Inflige ${v.d} dégâts.`, play: (g, v, t) => g.hit(t, v.d) },
+  achille:  { name: "Fureur d'Achille", cost: 0, type: 'compétence', rarity: 'commune', pool: 'hoplite', target: 'self',
+    v: { e: 2, l: 3 }, vu: { e: 2, l: 1 }, desc: v => `Perd ${v.l} PV. Gagne ${v.e} énergie.`,
+    play: (g, v) => { g.loseHp(v.l); g.energy(v.e); } },
+  rempart:  { name: 'Rempart de Troie', cost: 2, type: 'pouvoir', rarity: 'rare', pool: 'hoplite', target: 'self',
+    v: { x: 3 }, vu: { x: 5 }, desc: v => `Gagne ${v.x} Épines.`, play: (g, v) => g.apply(g.player(), 'thorns', v.x) },
+
+  // ---- Prêtresse d'Anubis (Égypte) : malédiction (poison) qui ronge
+  cobra:    { name: 'Morsure de cobra', cost: 1, type: 'attaque', rarity: 'base', pool: 'pretresse', target: 'enemy',
+    v: { d: 4, x: 3 }, vu: { d: 5, x: 5 }, desc: v => `Inflige ${v.d} dégâts. Applique ${v.x} Malédiction.`,
+    play: (g, v, t) => { g.hit(t, v.d); g.apply(t, 'poison', v.x); } },
+  fleaux:   { name: "Fléaux d'Égypte", cost: 2, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'all',
+    v: { x: 5 }, vu: { x: 7 }, desc: v => `Applique ${v.x} Malédiction à tous les ennemis.`,
+    play: (g, v) => g.enemies().forEach(e => g.apply(e, 'poison', v.x)) },
+  jugement: { name: "Jugement d'Anubis", cost: 1, type: 'compétence', rarity: 'rare', pool: 'pretresse', target: 'enemy', exhaust: true,
+    v: {}, vu: {}, costU: 0, desc: () => `Double la Malédiction de la cible. Épuisée.`,
+    play: (g, v, t) => g.apply(t, 'poison', t.st.poison || 0) },
+  sable:    { name: 'Tempête de sable', cost: 1, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'self',
+    v: { b: 6, x: 1 }, vu: { b: 9, x: 2 }, desc: v => `Gagne ${v.b} armure. Applique ${v.x} Faiblesse à tous les ennemis.`,
+    play: (g, v) => { g.block(v.b); g.enemies().forEach(e => g.apply(e, 'weak', v.x)); } },
+  scarabee: { name: 'Scarabée sacré', cost: 1, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'self',
+    v: { n: 2 }, vu: { n: 3 }, desc: v => `Pioche ${v.n} cartes.`, play: (g, v) => g.draw(v.n) },
+  ra:       { name: 'Œil de Râ', cost: 2, type: 'attaque', rarity: 'commune', pool: 'pretresse', target: 'enemy',
+    v: { d: 15 }, vu: { d: 20 }, desc: v => `Inflige ${v.d} dégâts.`, play: (g, v, t) => g.hit(t, v.d) },
+  embaume:  { name: 'Bandelettes', cost: 1, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'self',
+    v: { b: 9 }, vu: { b: 12 }, desc: v => `Gagne ${v.b} armure.`, play: (g, v) => g.block(v.b) },
+  apophis:  { name: "Venin d'Apophis", cost: 1, type: 'pouvoir', rarity: 'rare', pool: 'pretresse', target: 'self',
+    v: { x: 2 }, vu: { x: 3 }, desc: v => `Vos attaques appliquent ${v.x} Malédiction.`,
+    play: (g, v) => g.apply(g.player(), 'venom', v.x) },
+  seth:     { name: 'Souffle de Seth', cost: 0, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'enemy', exhaust: true,
+    v: { x: 4 }, vu: { x: 6 }, desc: v => `Applique ${v.x} Malédiction. Épuisée.`, play: (g, v, t) => g.apply(t, 'poison', v.x) },
+  maat:     { name: 'Balance de Maât', cost: 1, type: 'compétence', rarity: 'rare', pool: 'pretresse', target: 'enemy',
+    v: { m: 1 }, vu: { m: 2 }, desc: v => `Gagne une armure égale à ${v.m === 1 ? 'la' : v.m + '×'} Malédiction de la cible.`,
+    play: (g, v, t) => g.block((t.st.poison || 0) * v.m) },
+  khopesh:  { name: 'Lame khopesh', cost: 1, type: 'attaque', rarity: 'commune', pool: 'pretresse', target: 'enemy',
+    v: { d: 5, h: 2 }, vu: { d: 7, h: 2 }, desc: v => `Inflige ${v.d} dégâts ${v.h} fois.`,
+    play: (g, v, t) => { for (let i = 0; i < v.h; i++) g.hit(t, v.d); } },
+
+  // ---- Moine du Lotus (bouddhisme) : sérénité, énergie, enchaînements
+  meditation: { name: 'Méditation', cost: 1, type: 'compétence', rarity: 'base', pool: 'moine', target: 'self',
+    v: { x: 2 }, vu: { x: 3 }, desc: v => `Gagne ${v.x} Sérénité.`, play: (g, v) => g.apply(g.player(), 'serenity', v.x) },
+  paume:    { name: 'Paume du lotus', cost: 1, type: 'attaque', rarity: 'commune', pool: 'moine', target: 'enemy',
+    v: { d: 7, x: 1 }, vu: { d: 10, x: 1 }, desc: v => `Inflige ${v.d} dégâts. Gagne ${v.x} Sérénité.`,
+    play: (g, v, t) => { g.hit(t, v.d); g.apply(g.player(), 'serenity', v.x); } },
+  mantra:   { name: 'Mantra', cost: 0, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self',
+    v: { n: 1 }, vu: { n: 2 }, desc: v => `Pioche ${v.n} carte${v.n > 1 ? 's' : ''}.`, play: (g, v) => g.draw(v.n) },
+  eveil:    { name: 'Éveil', cost: 3, type: 'pouvoir', rarity: 'rare', pool: 'moine', target: 'self', costU: 2,
+    v: {}, vu: {}, desc: () => `+1 énergie au début de chaque tour.`, play: g => g.apply(g.player(), 'awaken', 1) },
+  centmains: { name: 'Cent mains', cost: 1, type: 'attaque', rarity: 'commune', pool: 'moine', target: 'enemy',
+    v: { d: 2, h: 4 }, vu: { d: 3, h: 4 }, desc: v => `Inflige ${v.d} dégâts ${v.h} fois.`,
+    play: (g, v, t) => { for (let i = 0; i < v.h; i++) g.hit(t, v.d); } },
+  milieu:   { name: 'Voie du milieu', cost: 1, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self',
+    v: { b: 7, n: 1 }, vu: { b: 10, n: 1 }, desc: v => `Gagne ${v.b} armure. Pioche ${v.n} carte.`,
+    play: (g, v) => { g.block(v.b); g.draw(v.n); } },
+  karma:    { name: 'Karma', cost: 1, type: 'attaque', rarity: 'rare', pool: 'moine', target: 'enemy',
+    v: { m: 3 }, vu: { m: 4 }, desc: v => `Inflige ${v.m}× votre Sérénité en dégâts.`,
+    play: (g, v, t) => g.hit(t, (g.player().st.serenity || 0) * v.m) },
+  roue:     { name: 'Roue de la vie', cost: 1, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self', exhaust: true,
+    v: { h: 5 }, vu: { h: 8 }, desc: v => `Récupère ${v.h} PV. Épuisée.`, play: (g, v) => g.heal(v.h) },
+  dragon:   { name: 'Souffle du dragon', cost: 2, type: 'attaque', rarity: 'rare', pool: 'moine', target: 'all',
+    v: { d: 11 }, vu: { d: 15 }, desc: v => `Inflige ${v.d} dégâts à tous les ennemis.`,
+    play: (g, v) => g.enemies().forEach(e => g.hit(e, v.d)) },
+  detachement: { name: 'Détachement', cost: 1, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self', exhaust: true,
+    v: { x: 4 }, vu: { x: 6 }, desc: v => `Gagne ${v.x} Sérénité. Épuisée.`, play: (g, v) => g.apply(g.player(), 'serenity', v.x) },
+  nirvana:  { name: 'Nirvana', cost: 2, type: 'compétence', rarity: 'rare', pool: 'moine', target: 'self',
+    v: { m: 3 }, vu: { m: 4 }, desc: v => `Gagne ${v.m}× votre Sérénité en armure.`,
+    play: (g, v) => g.block((g.player().st.serenity || 0) * v.m) },
+};
+
+// ---------------------------------------------------------------- Personnages
+const CHARACTERS = {
+  hoplite: { name: "Hoplite d'Athéna", origin: 'Grèce', hp: 80, relic: 'egide', unlock: 0, color: '#d9a441',
+    blurb: "Guerrier de la phalange. Armure épaisse, Force et coups dévastateurs.",
+    deck: ['frappe', 'frappe', 'frappe', 'frappe', 'frappe', 'parade', 'parade', 'parade', 'parade', 'charge'] },
+  pretresse: { name: "Prêtresse d'Anubis", origin: 'Égypte', hp: 70, relic: 'canope', unlock: 8, color: '#5fb3a1',
+    blurb: "Gardienne des morts. Ses Malédictions rongent les ennemis tour après tour.",
+    deck: ['frappe', 'frappe', 'frappe', 'frappe', 'parade', 'parade', 'parade', 'parade', 'cobra', 'cobra'] },
+  moine: { name: 'Moine du Lotus', origin: 'Himalaya', hp: 72, relic: 'mala', unlock: 18, color: '#e07a3f',
+    blurb: "Maître de la Sérénité. Accumule le calme puis le libère d'un coup.",
+    deck: ['frappe', 'frappe', 'frappe', 'frappe', 'parade', 'parade', 'parade', 'parade', 'meditation', 'paume'] },
+};
+
+// ---------------------------------------------------------------- Reliques
+const RELICS = {
+  egide:   { name: "Fragment d'Égide", icon: '🛡', desc: 'Début de combat : +6 armure.', starter: true },
+  canope:  { name: 'Vase canope',      icon: '⚱', desc: 'Début de combat : 2 Malédiction à tous les ennemis.', starter: true },
+  mala:    { name: 'Chapelet mala',    icon: '📿', desc: 'Début de combat : +2 Sérénité.', starter: true },
+  ankh:    { name: 'Ankh de vie',      icon: '☥', desc: 'La première fois que vous tombez à 0 PV, revenez avec 30% de vos PV.' },
+  horus:   { name: "Œil d'Horus",      icon: '👁', desc: 'Premier tour de chaque combat : piochez 2 cartes de plus.' },
+  dharma:  { name: 'Roue du Dharma',   icon: '☸', desc: 'Tous les 3 tours : +1 énergie.' },
+  pomme:   { name: "Pomme d'or",       icon: '🍎', desc: 'Ramassage : +10 PV max.', onPick: r => { r.maxHp += 10; r.hp += 10; } },
+  plume:   { name: 'Plume de Maât',    icon: '🪶', desc: 'Fin de combat : récupérez 6 PV.' },
+  hermes:  { name: "Sandales d'Hermès", icon: '👡', desc: 'Premier tour de chaque combat : +1 énergie.' },
+  lyre:    { name: "Lyre d'Orphée",    icon: '🎵', desc: 'Début de combat : 1 Faiblesse à tous les ennemis.' },
+  trident: { name: 'Trident de Poséidon', icon: '🔱', desc: 'Début de combat : +1 Force.' },
+  lotus:   { name: "Fleur de lotus",   icon: '🪷', desc: 'Fin de chaque tour : +2 armure.' },
+  scarab:  { name: 'Scarabée doré',    icon: '🪲', desc: 'Les combats rapportent 50% d\'or en plus.' },
+  ambroisie: { name: 'Ambroisie',      icon: '🍯', desc: 'Ramassage : récupérez tous vos PV.', onPick: r => { r.hp = r.maxHp; } },
+};
+
+// ---------------------------------------------------------------- Ennemis
+// Chaque coup : { n: nom, a: dégâts, h: nb de coups, b: armure, s: force, weak, vuln, poison, heal }
+const ENEMIES = {
+  harpie:   { name: 'Harpie',            hp: [20, 24], moves: [{ n: 'Serres', a: 4, h: 2 }, { n: 'Cri strident', a: 5, weak: 2 }] },
+  scarabee: { name: 'Scarabée géant',    hp: [28, 32], moves: [{ n: 'Mandibules', a: 8 }, { n: 'Carapace', b: 8, a: 4 }] },
+  preta:    { name: 'Preta affamé',      hp: [24, 28], moves: [{ n: 'Dévorer', a: 7, heal: 4 }, { n: 'Lamentation', vuln: 2 }, { n: 'Griffes', a: 9 }] },
+  momie:    { name: 'Momie',             hp: [32, 36], moves: [{ n: 'Étreinte', a: 6, weak: 1 }, { n: 'Coup lourd', a: 11 }] },
+  satyre:   { name: 'Satyre',            hp: [22, 26], moves: [{ n: 'Flûte enivrante', s: 2 }, { n: 'Coup de corne', a: 7 }, { n: 'Coup de corne', a: 7 }] },
+  chacal:   { name: 'Chacal des sables', hp: [14, 17], moves: [{ n: 'Morsure', a: 5 }, { n: 'Hurlement', s: 1, b: 4 }] },
+  cyclope:  { name: 'Cyclope',  elite: true, hp: [66, 72], moves: [{ n: 'Rugissement', s: 3 }, { n: 'Massue', a: 16 }, { n: 'Rochers', a: 6, h: 2 }] },
+  sphinx:   { name: 'Sphinx',   elite: true, hp: [58, 62], moves: [{ n: 'Énigme', vuln: 2, weak: 2 }, { n: 'Griffes', a: 14 }, { n: 'Garde', b: 14, a: 6 }] },
+  asura:    { name: 'Asura aux six bras', elite: true, hp: [62, 66], moves: [{ n: 'Six bras', a: 2, h: 6 }, { n: 'Fureur', s: 2, b: 10 }, { n: 'Six bras', a: 2, h: 6 }] },
+  apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [150, 150],
+    moves: [{ n: 'Ténèbres', poison: 4, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
+};
+
+const ENCOUNTERS = {
+  easy:  [['harpie'], ['scarabee'], ['preta'], ['chacal', 'chacal']],
+  hard:  [['momie'], ['satyre', 'chacal'], ['harpie', 'harpie'], ['momie', 'chacal'], ['scarabee', 'preta'], ['satyre', 'harpie']],
+  elite: [['cyclope'], ['sphinx'], ['asura']],
+  boss:  [['apophis']],
+};
+
+// ---------------------------------------------------------------- Événements (oracle)
+// choice.do(api) — api : run, heal, damage, gold, relic, pickCard, removeCard, upgradeCard, addCurse, log
+const EVENTS = [
+  { id: 'puits', title: 'Le puits des souhaits',
+    text: "Une margelle de marbre fendue. Au fond, des pièces scintillent sous l'eau noire. Une voix murmure : « Une offrande, mortel ? »",
+    choices: [
+      { label: 'Jeter 40 or (relique)', cond: a => a.run.gold >= 40, do: a => { a.gold(-40); a.relic(); } },
+      { label: 'Plonger la main (+60 or, -8 PV)', do: a => { a.gold(60); a.damage(8); } },
+      { label: 'Partir', do: () => {} },
+    ] },
+  { id: 'delphes', title: "L'Oracle de Delphes",
+    text: "La Pythie, perchée sur son trépied, respire les vapeurs. « Je vois ton avenir... mais la vérité a un prix. »",
+    choices: [
+      { label: 'Payer de ton sang (-10 PV, carte rare)', do: a => { a.damage(10); a.pickCard('rare'); } },
+      { label: 'Écouter la prophétie (améliorer une carte)', do: a => a.upgradeCard() },
+    ] },
+  { id: 'bodhi', title: "L'arbre de la Bodhi",
+    text: "Sous les racines d'un figuier immense, un silence parfait. Le temps semble suspendu.",
+    choices: [
+      { label: 'Méditer (récupérer 35% PV)', do: a => a.heal(Math.floor(a.run.maxHp * 0.35)) },
+      { label: 'Renoncer à un attachement (retirer une carte)', do: a => a.removeCard() },
+    ] },
+  { id: 'osiris', title: "La balance d'Osiris",
+    text: "Une balance d'or flotte dans la pénombre. Sur un plateau, une plume. L'autre plateau attend ton cœur.",
+    choices: [
+      { label: 'Poser ton cœur (+8 PV max, -15 PV)', cond: a => a.run.hp > 15, do: a => { a.run.maxHp += 8; a.damage(15); } },
+      { label: 'Voler la plume (+75 or)', do: a => a.gold(75) },
+      { label: 'Partir', do: () => {} },
+    ] },
+  { id: 'nectar', title: 'Le banquet oublié',
+    text: "Une table dressée pour des dieux qui ne sont jamais venus. Coupes de nectar, fruits dorés.",
+    choices: [
+      { label: 'Boire le nectar (récupérer 20 PV)', do: a => a.heal(20) },
+      { label: 'Emporter une coupe (+40 or)', do: a => a.gold(40) },
+    ] },
+];
+
+// Coûts de la boutique de méta-progression (Éclats divins)
+const BLESSINGS = [
+  { id: 'vigueur', name: 'Vigueur des héros', desc: '+4 PV max au départ par niveau.', max: 5, cost: l => 4 + l * 3 },
+  { id: 'tresor',  name: 'Trésor des temples', desc: '+25 or au départ par niveau.',   max: 4, cost: l => 3 + l * 3 },
+  { id: 'faveur',  name: 'Faveur divine',      desc: 'Commencer avec une relique aléatoire.', max: 1, cost: () => 15 },
+];
