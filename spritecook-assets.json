@@ -123,5 +123,35 @@
   "label": "sheet_cards_D",
   "asset_id": "491f7cb4-6aa2-4000-a762-d49755585031",
   "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "enemy_meduse",
+  "asset_id": "3a344018-adf5-47c6-9c82-da5132a22166",
+  "sha12": "474a5bf152c0"
+ },
+ {
+  "label": "enemy_tengu",
+  "asset_id": "906fa6d8-ed3e-49d3-8390-ff66894e10b4",
+  "sha12": "06070884ef1f"
+ },
+ {
+  "label": "enemy_ammit",
+  "asset_id": "80fa5429-2d4f-4c3c-9c9a-ef38a3177473",
+  "sha12": "d467806b408b"
+ },
+ {
+  "label": "enemy_minotaure",
+  "asset_id": "217ab147-e999-449b-ad65-6804fe7cba9d",
+  "sha12": "78c0c36981c4"
+ },
+ {
+  "label": "sheet_misc_relics_potions_events",
+  "asset_id": "317a9a40-123f-4b03-aaad-f52140cff404",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+ },
+ {
+  "label": "sheet_cards_E",
+  "asset_id": "7cc641d5-3694-4cfd-948a-bb181189f559",
+  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
  }
 ]

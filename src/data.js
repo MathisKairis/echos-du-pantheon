@@ -13,6 +13,9 @@ const STATUS = {
   thorns:   { name: 'Épines',      icon: '✦', good: true,  desc: n => `Renvoie ${n} dégâts à chaque coup reçu.` },
   venom:    { name: "Venin d'Apophis", icon: '§', good: true, desc: n => `Vos attaques appliquent ${n} Malédiction.` },
   awaken:   { name: 'Éveil',       icon: '☀', good: true,  desc: n => `+${n} énergie au début du tour.` },
+  bronze:   { name: 'Cuirasse de bronze', icon: '⛨', good: true, desc: n => `Gagne ${n} armure au début du tour.` },
+  deathbook: { name: 'Livre des Morts', icon: '✉', good: true, desc: n => `Début du tour : ${n} Malédiction à tous les ennemis.` },
+  zen:      { name: 'Paix intérieure', icon: '☯', good: true, desc: n => `Fin du tour : +${n} Sérénité.` },
 };
 
 // ---------------------------------------------------------------- Cartes
@@ -50,6 +53,16 @@ const CARDS = {
     play: (g, v) => { g.loseHp(v.l); g.energy(v.e); } },
   rempart:  { name: 'Rempart de Troie', cost: 2, type: 'pouvoir', rarity: 'rare', pool: 'hoplite', target: 'self',
     v: { x: 3 }, vu: { x: 5 }, desc: v => `Gagne ${v.x} Épines.`, play: (g, v) => g.apply(g.player(), 'thorns', v.x) },
+  marathon: { name: 'Course de Marathon', cost: 1, type: 'compétence', rarity: 'commune', pool: 'hoplite', target: 'self',
+    v: { b: 4, n: 2 }, vu: { b: 7, n: 2 }, desc: v => `Gagne ${v.b} armure. Pioche ${v.n} cartes.`,
+    play: (g, v) => { g.block(v.b); g.draw(v.n); } },
+  heracles: { name: "Massue d'Héraclès", cost: 3, type: 'attaque', rarity: 'rare', pool: 'hoplite', target: 'enemy',
+    v: { d: 28 }, vu: { d: 36 }, desc: v => `Inflige ${v.d} dégâts.`, play: (g, v, t) => g.hit(t, v.d) },
+  meduse:   { name: 'Regard de Méduse', cost: 2, type: 'compétence', rarity: 'rare', pool: 'hoplite', target: 'all', exhaust: true,
+    v: { x: 2 }, vu: { x: 3 }, desc: v => `Applique ${v.x} Faiblesse et ${v.x} Vulnérable à tous les ennemis. Épuisée.`,
+    play: (g, v) => g.enemies().forEach(e => { g.apply(e, 'weak', v.x); g.apply(e, 'vuln', v.x); }) },
+  bronze:   { name: 'Cuirasse de bronze', cost: 2, type: 'pouvoir', rarity: 'rare', pool: 'hoplite', target: 'self',
+    v: { x: 3 }, vu: { x: 4 }, desc: v => `Début de chaque tour : +${v.x} armure.`, play: (g, v) => g.apply(g.player(), 'bronze', v.x) },
 
   // ---- Prêtresse d'Anubis (Égypte) : malédiction (poison) qui ronge
   cobra:    { name: 'Morsure de cobra', cost: 1, type: 'attaque', rarity: 'base', pool: 'pretresse', target: 'enemy',
@@ -81,6 +94,18 @@ const CARDS = {
   khopesh:  { name: 'Lame khopesh', cost: 1, type: 'attaque', rarity: 'commune', pool: 'pretresse', target: 'enemy',
     v: { d: 5, h: 2 }, vu: { d: 7, h: 2 }, desc: v => `Inflige ${v.d} dégâts ${v.h} fois.`,
     play: (g, v, t) => { for (let i = 0; i < v.h; i++) g.hit(t, v.d); } },
+  livre:    { name: 'Livre des Morts', cost: 2, type: 'pouvoir', rarity: 'rare', pool: 'pretresse', target: 'self',
+    v: { x: 2 }, vu: { x: 3 }, desc: v => `Début de chaque tour : ${v.x} Malédiction à tous les ennemis.`,
+    play: (g, v) => g.apply(g.player(), 'deathbook', v.x) },
+  ammit:    { name: "Festin d'Ammit", cost: 2, type: 'attaque', rarity: 'rare', pool: 'pretresse', target: 'enemy',
+    v: { d: 6 }, vu: { d: 9 }, desc: v => `Inflige ${v.d} dégâts + la Malédiction de la cible.`,
+    play: (g, v, t) => g.hit(t, v.d + (t.st.poison || 0)) },
+  sarcophage: { name: 'Sarcophage', cost: 1, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'enemy',
+    v: { x: 2, y: 3 }, vu: { x: 2, y: 5 }, desc: v => `Applique ${v.x} Faiblesse et ${v.y} Malédiction.`,
+    play: (g, v, t) => { g.apply(t, 'weak', v.x); g.apply(t, 'poison', v.y); } },
+  osiris:   { name: "Pacte d'Osiris", cost: 0, type: 'compétence', rarity: 'commune', pool: 'pretresse', target: 'self',
+    v: { l: 4 }, vu: { l: 2 }, desc: v => `Perd ${v.l} PV. Pioche 2 cartes. Gagne 1 énergie.`,
+    play: (g, v) => { g.loseHp(v.l); g.draw(2); g.energy(1); } },
 
   // ---- Moine du Lotus (bouddhisme) : sérénité, énergie, enchaînements
   meditation: { name: 'Méditation', cost: 1, type: 'compétence', rarity: 'base', pool: 'moine', target: 'self',
@@ -101,6 +126,16 @@ const CARDS = {
   karma:    { name: 'Karma', cost: 1, type: 'attaque', rarity: 'rare', pool: 'moine', target: 'enemy',
     v: { m: 3 }, vu: { m: 4 }, desc: v => `Inflige ${v.m}× votre Sérénité en dégâts.`,
     play: (g, v, t) => g.hit(t, (g.player().st.serenity || 0) * v.m) },
+  feulotus: { name: 'Lotus de feu', cost: 2, type: 'attaque', rarity: 'commune', pool: 'moine', target: 'enemy',
+    v: { d: 13, x: 2 }, vu: { d: 17, x: 2 }, desc: v => `Inflige ${v.d} dégâts. Gagne ${v.x} Sérénité.`,
+    play: (g, v, t) => { g.hit(t, v.d); g.apply(g.player(), 'serenity', v.x); } },
+  koan:     { name: 'Koan', cost: 0, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self',
+    v: { x: 1 }, vu: { x: 2 }, desc: v => `Gagne ${v.x} Sérénité. Pioche 1 carte.`,
+    play: (g, v) => { g.apply(g.player(), 'serenity', v.x); g.draw(1); } },
+  paix:     { name: 'Paix intérieure', cost: 1, type: 'pouvoir', rarity: 'rare', pool: 'moine', target: 'self',
+    v: { x: 1 }, vu: { x: 2 }, desc: v => `Fin de chaque tour : +${v.x} Sérénité.`, play: (g, v) => g.apply(g.player(), 'zen', v.x) },
+  illumination: { name: 'Illumination', cost: 0, type: 'compétence', rarity: 'rare', pool: 'moine', target: 'self', exhaust: true,
+    v: { e: 2 }, vu: { e: 3 }, desc: v => `Gagne ${v.e} énergie. Épuisée.`, play: (g, v) => g.energy(v.e) },
   roue:     { name: 'Roue de la vie', cost: 1, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self', exhaust: true,
     v: { h: 5 }, vu: { h: 8 }, desc: v => `Récupère ${v.h} PV. Épuisée.`, play: (g, v) => g.heal(v.h) },
   dragon:   { name: 'Souffle du dragon', cost: 2, type: 'attaque', rarity: 'rare', pool: 'moine', target: 'all',
@@ -141,6 +176,10 @@ const RELICS = {
   trident: { name: 'Trident de Poséidon', icon: '🔱', desc: 'Début de combat : +1 Force.' },
   lotus:   { name: "Fleur de lotus",   icon: '🪷', desc: 'Fin de chaque tour : +2 armure.' },
   scarab:  { name: 'Scarabée doré',    icon: '🪲', desc: 'Les combats rapportent 50% d\'or en plus.' },
+  toison:  { name: "Toison d'or",     icon: '🐏', desc: 'Début de combat : récupérez 3 PV.' },
+  sistre:  { name: "Sistre d'Hathor",  icon: '🎐', desc: '+1 emplacement de potion.' },
+  vajra:   { name: 'Vajra',            icon: '⚡', desc: 'Début de combat : 6 dégâts à tous les ennemis.' },
+  bol:     { name: 'Bol à aumônes',    icon: '🥣', desc: '+12 or après chaque combat.' },
   ambroisie: { name: 'Ambroisie',      icon: '🍯', desc: 'Ramassage : récupérez tous vos PV.', onPick: r => { r.hp = r.maxHp; } },
 };
 
@@ -152,18 +191,23 @@ const ENEMIES = {
   preta:    { name: 'Preta affamé',      hp: [24, 28], moves: [{ n: 'Dévorer', a: 7, heal: 4 }, { n: 'Lamentation', vuln: 2 }, { n: 'Griffes', a: 9 }] },
   momie:    { name: 'Momie',             hp: [32, 36], moves: [{ n: 'Étreinte', a: 6, weak: 1 }, { n: 'Coup lourd', a: 11 }] },
   satyre:   { name: 'Satyre',            hp: [22, 26], moves: [{ n: 'Flûte enivrante', s: 2 }, { n: 'Coup de corne', a: 7 }, { n: 'Coup de corne', a: 7 }] },
+  meduse:   { name: 'Méduse',            hp: [30, 34], moves: [{ n: 'Regard pétrifiant', weak: 2, vuln: 1 }, { n: 'Chevelure de serpents', a: 3, h: 3, poison: 2 }, { n: 'Flèche', a: 10 }] },
+  tengu:    { name: 'Tengu',             hp: [28, 32], moves: [{ n: 'Rafale', a: 3, h: 3 }, { n: 'Envol', b: 10, s: 1 }, { n: 'Coup de bec', a: 10 }] },
   chacal:   { name: 'Chacal des sables', hp: [14, 17], moves: [{ n: 'Morsure', a: 5 }, { n: 'Hurlement', s: 1, b: 4 }] },
   cyclope:  { name: 'Cyclope',  elite: true, hp: [66, 72], moves: [{ n: 'Rugissement', s: 3 }, { n: 'Massue', a: 16 }, { n: 'Rochers', a: 6, h: 2 }] },
   sphinx:   { name: 'Sphinx',   elite: true, hp: [58, 62], moves: [{ n: 'Énigme', vuln: 2, weak: 2 }, { n: 'Griffes', a: 14 }, { n: 'Garde', b: 14, a: 6 }] },
   asura:    { name: 'Asura aux six bras', elite: true, hp: [62, 66], moves: [{ n: 'Six bras', a: 2, h: 6 }, { n: 'Fureur', s: 2, b: 10 }, { n: 'Six bras', a: 2, h: 6 }] },
+  ammit:    { name: "Ammit, la Dévoreuse", elite: true, hp: [64, 68], moves: [{ n: 'Rugissement', s: 2, b: 10 }, { n: 'Dévorer le cœur', a: 14, heal: 8 }, { n: 'Morsure', a: 7, h: 2 }] },
+  minotaure: { name: 'Minotaure', elite: true, hp: [72, 76], moves: [{ n: 'Labyrinthe', b: 12, s: 2 }, { n: 'Charge', a: 20 }, { n: 'Coups de cornes', a: 8, h: 2 }] },
   apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [150, 150],
     moves: [{ n: 'Ténèbres', poison: 4, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
 };
 
 const ENCOUNTERS = {
   easy:  [['harpie'], ['scarabee'], ['preta'], ['chacal', 'chacal']],
-  hard:  [['momie'], ['satyre', 'chacal'], ['harpie', 'harpie'], ['momie', 'chacal'], ['scarabee', 'preta'], ['satyre', 'harpie']],
-  elite: [['cyclope'], ['sphinx'], ['asura']],
+  hard:  [['momie'], ['satyre', 'chacal'], ['harpie', 'harpie'], ['momie', 'chacal'], ['scarabee', 'preta'], ['satyre', 'harpie'],
+          ['meduse'], ['tengu'], ['tengu', 'chacal']],
+  elite: [['cyclope'], ['sphinx'], ['asura'], ['ammit'], ['minotaure']],
   boss:  [['apophis']],
 };
 
@@ -202,7 +246,35 @@ const EVENTS = [
       { label: 'Boire le nectar (récupérer 20 PV)', do: a => a.heal(20) },
       { label: 'Emporter une coupe (+40 or)', do: a => a.gold(40) },
     ] },
+  { id: 'labyrinthe', title: 'Le labyrinthe de Dédale',
+    text: "Des couloirs de pierre qui se tordent à l'infini. Au loin, un mugissement... et l'éclat d'un trésor.",
+    choices: [
+      { label: "S'aventurer (50% : relique, sinon -14 PV)", do: a => { if (Math.random() < 0.5) a.relic(); else { a.damage(14); a.note('Le Minotaure vous a trouvé. Vous fuyez, blessé (-14 PV).'); } } },
+      { label: 'Rebrousser chemin', do: () => {} },
+    ] },
+  { id: 'stupa', title: 'Le stupa des moines',
+    text: "Un petit stupa blanc couvert de drapeaux de prière. Un vieux moine vous sourit en silence.",
+    choices: [
+      { label: 'Faire une offrande (-35 or, retirer une carte)', cond: a => a.run.gold >= 35, do: a => { a.gold(-35); a.removeCard(); } },
+      { label: 'Recevoir sa bénédiction (potion)', do: a => a.potion() },
+    ] },
+  { id: 'styx', title: 'Le passeur du Styx',
+    text: "Charon tend une main osseuse depuis sa barque. « Une obole pour la traversée... ou nage, si tu l'oses. »",
+    choices: [
+      { label: 'Payer une obole (-30 or, améliorer 2 cartes au hasard)', cond: a => a.run.gold >= 30, do: a => { a.gold(-30); a.upgradeRandom(2); } },
+      { label: 'Traverser à la nage (-10 PV, +5 PV max)', cond: a => a.run.hp > 10, do: a => { a.damage(10); a.run.maxHp += 5; } },
+    ] },
 ];
+
+// ---------------------------------------------------------------- Potions (consommables)
+// any : utilisable hors combat
+const POTIONS = {
+  nectar: { name: 'Nectar des dieux', desc: 'Récupère 15 PV. Utilisable hors combat.', any: true, use: g => g.heal(15) },
+  feu:    { name: 'Feu grégeois',     desc: 'Inflige 12 dégâts à tous les ennemis.', use: g => g.enemies().forEach(e => g.hit(e, 12)) },
+  nil:    { name: 'Eau du Nil',       desc: 'Gagne 12 armure.', use: g => g.block(12) },
+  encens: { name: 'Encens sacré',     desc: 'Gagne 2 Force pour ce combat.', use: g => g.apply(g.player(), 'str', 2) },
+  the:    { name: 'Thé des moines',   desc: 'Gagne 2 énergie et pioche 2 cartes.', use: g => { g.energy(2); g.draw(2); } },
+};
 
 // Coûts de la boutique de méta-progression (Éclats divins)
 const BLESSINGS = [

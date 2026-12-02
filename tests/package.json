@@ -1,0 +1,6 @@
+{
+  "name": "edp-tests",
+  "private": true,
+  "devDependencies": { "playwright": "1.49.1" },
+  "scripts": { "test": "node smoke.js && node book.js && node layout.js" }
+}
