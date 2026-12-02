@@ -25,8 +25,7 @@
   const tip = document.createElement('div');
   tip.id = 'tip';
   document.body.appendChild(tip);
-  document.addEventListener('mouseover', e => {
-    const el = e.target.closest?.('[data-tip]');
+  function showTip(el) {
     if (!el) { tip.classList.remove('on'); return; }
     tip.innerHTML = el.dataset.tip;
     tip.classList.add('on');
@@ -35,11 +34,22 @@
     if (y < 6) y = r.bottom + 10;
     x = Math.max(6, Math.min(window.innerWidth - t.width - 6, x));
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  // Écran tactile : un appui montre l'infobulle quelques secondes (pas de survol au doigt).
+  // Les faux événements souris qui suivent un appui sont ignorés, sinon ils la referment.
+  let tipTimer = 0, lastTouch = 0;
+  document.addEventListener('mouseover', e => { if (Date.now() - lastTouch > 1000) showTip(e.target.closest?.('[data-tip]')); });
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    lastTouch = Date.now();
+    showTip(e.target.closest?.('[data-tip]'));
+    clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500);
   });
   const hideTip = () => tip.classList.remove('on');
 
   function banner(text, cls = '') {
     if (book && !book.toc) { book.thens.push(() => banner(text, cls)); return; } // jamais par-dessus une page guidée
+    document.querySelectorAll('.banner').forEach(o => o.remove()); // une seule bannière à l'écran
     const b = document.createElement('div');
     b.className = 'banner ' + cls; b.textContent = text;
     document.body.appendChild(b);
@@ -249,7 +259,7 @@
   function showMap() {
     C = null;
     const reachable = run.floor < 0 ? run.map[0].map((_, i) => i) : run.node.next;
-    const yOf = f => f / FLOORS * 90 + 5;
+    const yOf = f => f / FLOORS * 84 + 8; // marge pour que les nœuds ne débordent pas du cadre
     const rows = run.map.map((floor, f) => {
       const nodes = floor.map((n, i) => {
         const can = f === run.floor + 1 && reachable.includes(i);
@@ -498,10 +508,10 @@
   }
 
   function renderCombat() {
+    hideTip(); // l'élément survolé/touché va disparaître
     const P = C.P;
     const bg = C.kind === 'boss' ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
     const playable = C.hand.some(c => ccost(c) <= C.energy);
-    const n = C.hand.length, overlap = Math.max(0, (n * 150 - 900) / Math.max(1, n - 1));
     app.innerHTML = `${hud()}
       <div class="screen combat ${C.kind}" style="--scene:url('assets/sprites/${bg}.png')">
         <div class="arena">
@@ -529,7 +539,7 @@
               <b>${C.energy}</b><small>/ ${C.maxEnergy}</small></div>
             <button class="pile" id="pile-draw" ${tipAttr('Pioche : cartes restantes. Clic pour voir.')}>🂠 <b>${C.draw.length}</b><small>Pioche</small></button>
           </div>
-          <div class="hand" style="--ov:${overlap}px">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''}`)
+          <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''}`)
             .replace('<div class="cost">', `<div class="key">${i + 1}</div><div class="cost">`)).join('')}</div>
           <div class="side">
             <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E)')}>Fin du tour</button>
@@ -555,10 +565,19 @@
       if (C.sel && e.hp > 0) playCard(C.sel, e);
     }));
     app.querySelector('.combat').addEventListener('contextmenu', ev => { ev.preventDefault(); cancelSel(); });
+    fitHand();
     flushFloaters();
     // Page « effets » différée : jamais pendant le tour ennemi (busy), affichée au rendu suivant
     if (!busy && !C.over && [P, ...C.enemies].some(e => e.hp > 0 && BOOK_ST.some(k => e.st[k] > 0))) bookTrigger('status');
   }
+  // Recouvrement des cartes calculé sur la largeur réelle de la main (dépend de l'écran)
+  function fitHand() {
+    const h = app.querySelector('.hand'), n = h?.children.length;
+    if (!n) return;
+    const cw = h.children[0].offsetWidth, room = h.clientWidth - parseFloat(getComputedStyle(h).paddingLeft);
+    h.style.setProperty('--ov', Math.max(0, (n * cw - room) / Math.max(1, n - 1)) + 'px');
+  }
+  window.addEventListener('resize', fitHand);
   function selectCard(c) {
     if (!c || busy || C.over) return;
     if (ccost(c) > C.energy) { toast('Pas assez d\'énergie'); return; }
@@ -765,7 +784,7 @@
   // Une seule fenêtre à la fois : les déclencheurs simultanés s'ajoutent à la fenêtre ouverte.
   let book = null; // { el, pages, k, toc, thens }
   const BOOK_ST = ['str', 'weak', 'vuln', 'poison', 'serenity']; // statuts expliqués par la page « effets »
-  const bookBtn = `<button class="btn small" id="btn-book" ${tipAttr('<b>Le Grimoire</b><br>Toutes les règles du jeu, à relire quand tu veux.')}>📖 Grimoire</button>`;
+  const bookBtn = `<button class="btn small" id="btn-book" aria-label="Grimoire" ${tipAttr('<b>Le Grimoire</b><br>Toutes les règles du jeu, à relire quand tu veux.')}>📖 <span class="lbl">Grimoire</span></button>`;
   const bindBookBtn = () => document.getElementById('btn-book')?.addEventListener('click', () => openBook());
   const markSeen = id => { if (!meta.book.includes(id)) { meta.book.push(id); saveMeta(); } };
 
@@ -939,6 +958,12 @@
         startCombat(ids, kind || (ids.some(id => ENEMIES[id].boss) ? 'boss' : ids.some(id => ENEMIES[id].elite) ? 'elite' : 'combat'));
         drawCards(handSize - C.hand.length);
         renderCombat();
+      },
+      // Affiche directement un écran de partie : map, shop, rest, reward, event (arg = id d'événement)
+      screen(name, arg) {
+        if (!run) newRun('hoplite');
+        if (name === 'reward') { C = { kind: 'elite' }; return winCombat(); }
+        ({ map: showMap, shop: showShop, rest: showRest, event: () => showEvent(EVENTS.find(e => e.id === arg) || EVENTS[0]) })[name]();
       },
     };
   }

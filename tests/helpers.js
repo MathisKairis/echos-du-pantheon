@@ -2,10 +2,10 @@ const { chromium } = require('playwright');
 const URL = 'file:///root/echos-du-pantheon/index.html';
 const rand = a => a[Math.floor(Math.random() * a.length)];
 
-// opts.hash : ex. '#debug' (expose window.__edp) ; opts.init : script injecté avant le jeu à chaque chargement
+// opts.hash : ex. '#debug' (expose window.__edp) ; opts.touch : écran tactile ; opts.init : script injecté avant le jeu à chaque chargement
 async function openGame(viewport = { width: 1280, height: 800 }, meta = { shards: 0, earned: 100, runs: 0, wins: 0, bless: {} }, opts = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, hasTouch: !!opts.touch });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
