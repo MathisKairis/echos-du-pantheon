@@ -2,13 +2,15 @@ const { chromium } = require('playwright');
 const URL = 'file:///root/echos-du-pantheon/index.html';
 const rand = a => a[Math.floor(Math.random() * a.length)];
 
-async function openGame(viewport = { width: 1280, height: 800 }, meta = { shards: 0, earned: 100, runs: 0, wins: 0, bless: {} }) {
+// opts.hash : ex. '#debug' (expose window.__edp) ; opts.init : script injecté avant le jeu à chaque chargement
+async function openGame(viewport = { width: 1280, height: 800 }, meta = { shards: 0, earned: 100, runs: 0, wins: 0, bless: {} }, opts = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(URL);
+  if (opts.init) await page.addInitScript(opts.init);
+  await page.goto(URL + (opts.hash || ''));
   await page.evaluate(m => localStorage.setItem('edp-meta-v1', JSON.stringify(m)), meta);
   await page.reload();
   await page.waitForTimeout(300);
@@ -55,4 +57,15 @@ async function botStep(page, charId = 'hoplite') {
   return s;
 }
 
-module.exports = { openGame, botStep, screenOf };
+// Script d'init : note dans window.__viol toute 2e fenêtre .book et tout livre ouvert pendant le tour ennemi
+const watchBook = () => {
+  window.__viol = []; let prev = 0;
+  new MutationObserver(() => {
+    const n = document.querySelectorAll('.book').length;
+    if (n > 1) window.__viol.push('deux .book dans le DOM');
+    if (n > prev && window.__edp && window.__edp.busy) window.__viol.push('livre ouvert pendant le tour ennemi : ' + document.querySelector('.book').textContent.slice(0, 40));
+    prev = n;
+  }).observe(document, { childList: true, subtree: true });
+};
+
+module.exports = { openGame, botStep, screenOf, watchBook, URL };

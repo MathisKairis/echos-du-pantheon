@@ -39,6 +39,7 @@
   const hideTip = () => tip.classList.remove('on');
 
   function banner(text, cls = '') {
+    if (book && !book.toc) { book.thens.push(() => banner(text, cls)); return; } // jamais par-dessus une page guidée
     const b = document.createElement('div');
     b.className = 'banner ' + cls; b.textContent = text;
     document.body.appendChild(b);
@@ -64,8 +65,17 @@
 
   // ---------------------------------------------------------------- Méta-progression (localStorage)
   const META_KEY = 'edp-meta-v1';
-  const META0 = { shards: 0, earned: 0, runs: 0, wins: 0, bless: {} };
-  const loadMeta = () => { try { return Object.assign({}, META0, JSON.parse(localStorage.getItem(META_KEY))); } catch { return { ...META0 }; } };
+  // Entier >= 0 fini, sinon 0 (la méta vient du disque : on ne lui fait pas confiance)
+  const num = v => { v = Math.floor(Number(v)); return Number.isFinite(v) && v > 0 ? v : 0; };
+  function loadMeta() {
+    let m = null;
+    try { m = JSON.parse(localStorage.getItem(META_KEY)); } catch { /* stockage indisponible ou corrompu */ }
+    if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
+    const bless = {}, mb = m.bless && typeof m.bless === 'object' ? m.bless : {};
+    BLESSINGS.forEach(b => { const l = Math.min(b.max, num(mb[b.id])); if (l) bless[b.id] = l; });
+    const book = Array.isArray(m.book) ? BOOK.map(p => p.id).filter(id => m.book.includes(id)) : [];
+    return { shards: num(m.shards), earned: num(m.earned), runs: num(m.runs), wins: num(m.wins), bless, book };
+  }
   let meta = loadMeta();
   const saveMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch { /* stockage indisponible */ } };
   const unlocked = id => meta.earned >= CHARACTERS[id].unlock;
@@ -112,7 +122,8 @@
   // ---------------------------------------------------------------- Run
   let run = null;
   const hasRelic = id => run.relics.includes(id);
-  const addRelic = id => { run.relics.push(id); RELICS[id].onPick?.(run); };
+  // floor < 0 : reliques de départ, pas de page « loot »
+  const addRelic = id => { run.relics.push(id); RELICS[id].onPick?.(run); if (run.floor >= 0) bookTrigger('loot'); };
   const randomRelic = () => {
     const pool = Object.keys(RELICS).filter(k => !RELICS[k].starter && !run.relics.includes(k));
     return pool.length ? pick(pool) : null;
@@ -122,6 +133,7 @@
     if (run.potions.length >= potionSlots()) { toast('Ceinture de potions pleine !'); return null; }
     id = id || pick(Object.keys(POTIONS));
     run.potions.push(id);
+    if (run.floor >= 0) bookTrigger('loot');
     return id;
   };
 
@@ -205,12 +217,14 @@
         <div class="relics">${run.relics.map(r => `<span class="relic" ${tipAttr(`<b>${esc(RELICS[r].name)}</b><br>${esc(RELICS[r].desc)}`)}>${spr('relic_' + r, 'relic-ico')}</span>`).join('')}</div>
         <div class="pots">${pots}</div>
         <button class="btn small" id="btn-deck" ${tipAttr('Voir toutes vos cartes')}>🂠 Deck ${run.deck.length}</button>
+        ${bookBtn}
       </div>
     </div>`;
   }
   function bindHud() {
     document.getElementById('btn-deck')?.addEventListener('click', () => deckModal('Votre deck', run.deck, null));
     app.querySelectorAll('.pslot[data-k]').forEach(b => b.addEventListener('click', () => usePotion(+b.dataset.k)));
+    bindBookBtn();
   }
   function refreshHud() {
     const h = app.querySelector('.hud');
@@ -220,6 +234,7 @@
   }
 
   function usePotion(k) {
+    if (C?.over) return; // combat terminé : on attend l'écran suivant
     const id = run.potions[k], p = POTIONS[id];
     const inCombat = C && !C.over && app.querySelector('.combat');
     if (!inCombat && !p.any) return toast('Cette potion ne s\'utilise qu\'en combat.');
@@ -265,6 +280,7 @@
       run.floor = n.f; run.node = n; n.visited = true;
       enterNode(n);
     }));
+    bookTrigger('map');
   }
 
   function enterNode(n) {
@@ -308,7 +324,7 @@
       if (hasRelic('vajra')) damage(e, 6, null);
       chooseIntent(e);
     });
-    if (kind !== 'combat') banner(kind === 'boss' ? 'Apophis s\'éveille !' : 'Élite !', 'red');
+    bookTrigger('combat');
     startTurn();
   }
 
@@ -386,8 +402,10 @@
     C.maxEnergy = 3 + (C.P.st.awaken || 0) + (C.turn === 1 && hasRelic('hermes') ? 1 : 0) + (hasRelic('dharma') && C.turn % 3 === 0 ? 1 : 0);
     C.energy = C.maxEnergy;
     drawCards(5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0));
-    banner(`Votre tour`, 'gold');
+    // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
+    const intro = C.turn === 1 && { boss: 'Apophis s\'éveille !', elite: 'Élite !' }[C.kind];
     renderCombat();
+    banner(intro || 'Votre tour', intro ? 'red' : 'gold');
   }
 
   function playCard(c, target) {
@@ -411,7 +429,7 @@
     C.sel = null;
     C.discard.push(...C.hand); C.hand = [];
     if (C.P.st.zen) G.apply(C.P, 'serenity', C.P.st.zen);
-    if (C.P.st.serenity) G.block(C.P.st.serenity);
+    if (C.P.st.serenity) { G.block(C.P.st.serenity); C.P.st.serenity--; }
     if (hasRelic('lotus')) G.block(2);
     decay(C.P);
     renderCombat();
@@ -538,6 +556,8 @@
     }));
     app.querySelector('.combat').addEventListener('contextmenu', ev => { ev.preventDefault(); cancelSel(); });
     flushFloaters();
+    // Page « effets » différée : jamais pendant le tour ennemi (busy), affichée au rendu suivant
+    if (!busy && !C.over && [P, ...C.enemies].some(e => e.hp > 0 && BOOK_ST.some(k => e.st[k] > 0))) bookTrigger('status');
   }
   function selectCard(c) {
     if (!c || busy || C.over) return;
@@ -580,10 +600,10 @@
     C = null;
     if (kind === 'boss') return endRun(true);
     run.combats++;
-    if (hasRelic('plume')) run.hp = Math.min(run.maxHp, run.hp + 6);
+    if (hasRelic('plume')) run.hp = Math.min(run.maxHp, run.hp + RELICS.plume.v);
     if (kind === 'elite') run.elites++;
     let gold = kind === 'elite' ? rnd(28, 38) : rnd(12, 20);
-    if (hasRelic('scarab')) gold = Math.floor(gold * 1.5);
+    if (hasRelic('scarab')) gold = Math.floor(gold * RELICS.scarab.v);
     if (hasRelic('bol')) gold += 12;
     run.gold += gold;
     const relic = kind === 'elite' ? randomRelic() : null;
@@ -605,6 +625,7 @@
       run.deck.push(c); hideTip(); toast(`<b>${esc(cname(c))}</b> ajoutée au deck`); showMap();
     }));
     document.getElementById('skip').addEventListener('click', showMap);
+    bookTrigger('reward');
   }
 
   // ---------------------------------------------------------------- Repos / boutique / événements
@@ -620,6 +641,7 @@
     bindHud();
     document.getElementById('r-heal').addEventListener('click', () => { run.hp = Math.min(run.maxHp, run.hp + heal); showMap(); });
     document.getElementById('r-up').addEventListener('click', () => upgradeFlow(showMap, showRest));
+    bookTrigger('rest');
   }
   function upgradeFlow(done, cancel) {
     const ok = run.deck.filter(c => !c.up);
@@ -668,6 +690,7 @@
       document.getElementById('s-leave').addEventListener('click', showMap);
     };
     render();
+    bookTrigger('shop');
   }
 
   function showEvent(ev) {
@@ -701,6 +724,7 @@
       if (notes.length) toast(notes.join('<br>'));
       after();
     }));
+    bookTrigger('event');
   }
 
   function cardChoice(title, choices, done) {
@@ -737,6 +761,101 @@
     }));
   }
 
+  // ---------------------------------------------------------------- Livre tutoriel (Grimoire)
+  // Une seule fenêtre à la fois : les déclencheurs simultanés s'ajoutent à la fenêtre ouverte.
+  let book = null; // { el, pages, k, toc, thens }
+  const BOOK_ST = ['str', 'weak', 'vuln', 'poison', 'serenity']; // statuts expliqués par la page « effets »
+  const bookBtn = `<button class="btn small" id="btn-book" ${tipAttr('<b>Le Grimoire</b><br>Toutes les règles du jeu, à relire quand tu veux.')}>📖 Grimoire</button>`;
+  const bindBookBtn = () => document.getElementById('btn-book')?.addEventListener('click', () => openBook());
+  const markSeen = id => { if (!meta.book.includes(id)) { meta.book.push(id); saveMeta(); } };
+
+  function bookTrigger(trigger) {
+    const pages = BOOK.filter(p => p.trigger === trigger && !meta.book.includes(p.id) && !book?.pages.includes(p));
+    if (!pages.length || book?.toc) return; // rien de neuf, ou lecture libre en cours : ne pas interrompre
+    if (book) { book.pages.push(...pages); renderBook(); return; }
+    showBook({ pages, k: 0, toc: false, thens: [] }); // thens : bannières retenues pendant la lecture guidée
+  }
+  // Lecture libre, en commençant par le sommaire
+  function openBook() {
+    if (!book) showBook({ pages: BOOK, k: -1, toc: true, thens: [] });
+  }
+  function showBook(b) {
+    hideTip();
+    book = b;
+    b.el = document.createElement('div');
+    b.el.className = 'modal book';
+    document.body.appendChild(b.el);
+    app.inert = true; // focus piégé dans le livre
+    b.el.addEventListener('click', onBookClick);
+    document.addEventListener('keydown', onBookKey);
+    renderBook();
+  }
+  function closeBook() {
+    if (!book) return;
+    const thens = book.thens;
+    book.el.remove(); book = null; hideTip();
+    app.inert = false;
+    document.removeEventListener('keydown', onBookKey);
+    thens.forEach(f => f());
+  }
+  const bookGo = d => { const k = book.k + d; if (k >= 0 && k < book.pages.length) { book.k = k; renderBook(); } };
+  function onBookKey(e) {
+    if (e.key === 'Escape' || (e.key === 'Enter' && !e.target.closest?.('.book button'))) { e.preventDefault(); closeBook(); }
+    else if (e.key === 'ArrowRight') bookGo(1);
+    else if (e.key === 'ArrowLeft') bookGo(-1);
+  }
+  function onBookClick(e) {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'book-ok') closeBook();
+    else if (t.id === 'book-next') bookGo(1);
+    else if (t.id === 'book-prev') bookGo(-1);
+    else if (t.id === 'book-toc') { book.k = -1; renderBook(); }
+    else if (t.dataset.page) { book.k = +t.dataset.page; renderBook(); }
+    else if (t.id === 'book-reset') {
+      meta.book = []; saveMeta();
+      toast('Les pages se rouvriront d\'elles-mêmes au bon moment.');
+      renderBook();
+    }
+  }
+  function renderBook() {
+    const b = book, n = b.pages.length, focusId = document.activeElement?.id;
+    hideTip();
+    if (b.k < 0) {
+      b.el.innerHTML = `<div class="book-box toc"><h2>📖 Le Grimoire du Panthéon</h2>
+        <p class="book-sub">Toutes les règles du jeu. Clique sur une page pour la lire.</p>
+        <div class="book-toc">${BOOK.map((p, i) => {
+          const seen = meta.book.includes(p.id);
+          return `<button class="btn toc-item ${seen ? '' : 'new'}" data-page="${i}">${esc(p.title)}${seen ? '' : '<small>à découvrir</small>'}</button>`;
+        }).join('')}</div>
+        <div class="book-foot">
+          <button class="btn small" id="book-reset" ${tipAttr('Les pages se rouvriront d\'elles-mêmes au bon moment, comme lors de ta première partie.')}>Revoir les conseils</button>
+          <button class="btn" id="book-ok">Fermer</button>
+        </div></div>`;
+      return bookFocus(focusId);
+    }
+    const p = b.pages[b.k];
+    markSeen(p.id);
+    b.el.innerHTML = `<div class="book-box">
+      <div class="book-spread">
+        <div class="book-art">${p.art.map(a => spr(a, 'book-spr')).join('')}</div>
+        <div class="book-text"><h2>${esc(p.title)}</h2><p>${kw(p.html)}</p></div>
+      </div>
+      <div class="book-foot">
+        ${b.toc ? '<button class="btn small" id="book-toc">☰ Sommaire</button>' : ''}
+        <button class="btn small" id="book-prev" ${b.k === 0 ? 'disabled' : ''} aria-label="Page précédente">◀</button>
+        <span class="book-n">${b.k + 1} / ${n}</span>
+        <button class="btn small" id="book-next" ${b.k === n - 1 ? 'disabled' : ''} aria-label="Page suivante">▶</button>
+        <button class="btn" id="book-ok">${b.toc ? 'Fermer' : 'Compris !'}</button>
+      </div></div>`;
+    bookFocus(focusId);
+  }
+  // Garde le focus sur le même bouton après re-rendu (◀ ▶ au clavier), sinon sur #book-ok
+  function bookFocus(id) {
+    const el = id && book.el.querySelector('#' + id);
+    (el && !el.disabled ? el : book.el.querySelector('#book-ok')).focus();
+  }
+
   // ---------------------------------------------------------------- Fin de run & méta
   function endRun(won) {
     C = null;
@@ -755,6 +874,7 @@
       <button class="btn big" id="again">Retour au temple</button></div>`;
     run = null;
     document.getElementById('again').addEventListener('click', showTitle);
+    bookTrigger('end');
   }
 
   function showTitle() {
@@ -774,8 +894,10 @@
         <span ${tipAttr('Gagnés à chaque partie selon votre progression. Débloquent des héros et achètent des Bénédictions.')}>✧ ${meta.shards} Éclats divins</span>
         <button class="btn small" id="btn-bless">Bénédictions</button>
         <button class="btn small" id="btn-rules">Comment jouer</button>
+        ${bookBtn}
       </div>
     </div>`;
+    bindBookBtn();
     app.querySelectorAll('.char:not(.locked)').forEach(b => b.addEventListener('click', () => { hideTip(); newRun(b.dataset.id); }));
     document.getElementById('btn-bless').addEventListener('click', showBlessings);
     document.getElementById('btn-rules').addEventListener('click', showRules);
@@ -808,5 +930,17 @@
     document.getElementById('back').addEventListener('click', showTitle);
   }
 
+  // Hook de test, inactif en jeu normal (index.html#debug seulement)
+  if (location.hash === '#debug') {
+    window.__edp = {
+      get busy() { return busy; }, get C() { return C; }, get run() { return run; },
+      debugCombat(ids, handSize = 5, kind) {
+        if (!run) newRun('hoplite');
+        startCombat(ids, kind || (ids.some(id => ENEMIES[id].boss) ? 'boss' : ids.some(id => ENEMIES[id].elite) ? 'elite' : 'combat'));
+        drawCards(handSize - C.hand.length);
+        renderCombat();
+      },
+    };
+  }
   showTitle();
 })();
