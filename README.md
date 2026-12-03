@@ -1,34 +1,176 @@
 # Échos du Panthéon
 
-Deckbuilder rogue-like en pixel art où se mêlent les mythologies grecque, égyptienne et bouddhiste.
-HTML + JavaScript, sans dépendance ni étape de build.
+**Deckbuilder rogue-like en pixel art où s'affrontent les mythes grecs, égyptiens, bouddhistes et japonais.**
 
-## Lancer le jeu
+▶ **Jouer dans le navigateur : https://mathiskairis.github.io/echos-du-pantheon/**
 
-Ouvrir `index.html` dans un navigateur, ou servir le dossier :
+Pas d'installation, pas de compte : le jeu tourne sur ordinateur, tablette et téléphone. La progression est enregistrée dans le navigateur.
+
+![Combat contre le Cobra royal et le Lion de Némée](docs/images/combat.png)
+
+---
+
+## Le principe
+
+Vous choisissez un héros, puis vous montez étage par étage jusqu'au boss final. Chaque combat se joue avec un **deck de cartes** qui grandit au fil de la partie :
+
+1. **Votre tour.** Vous avez 3 points d'énergie. Chaque carte coûte de l'énergie (le chiffre en haut à gauche) : attaquer, vous protéger avec de l'armure, affaiblir l'ennemi…
+2. **Lisez l'ennemi.** Au-dessus de chaque ennemi, une icône annonce ce qu'il fera à son prochain tour (attaque et dégâts, armure, malédiction…). Préparez-vous en conséquence.
+3. **Fin du tour.** Les ennemis agissent. Votre armure disparaît au début de votre tour suivant.
+4. **Les cartes non jouées restent en main.** Au tour suivant, vous complétez votre main jusqu'à 5 cartes (10 cartes au maximum). Garder une carte pour plus tard est une vraie stratégie.
+
+Entre les combats, vous choisissez votre chemin sur une carte à embranchements : élites, autels de repos, marchand, oracle (événements) et trésors. Si vous mourez, la partie recommence, mais vous gardez les **Éclats divins** gagnés.
+
+Le **Grimoire** (bouton en haut de l'écran) explique chaque notion au moment où vous la découvrez. Vous pouvez le rouvrir à tout moment.
+
+| Choix du héros | Carte du monde | Boss final |
+|---|---|---|
+| ![Écran titre](docs/images/titre.png) | ![Carte à embranchements](docs/images/carte.png) | ![Yama, Roi des Enfers](docs/images/boss.png) |
+
+## Contenu
+
+### 3 héros
+
+| Héros | Origine | PV | Style de jeu | Déblocage |
+|---|---|---|---|---|
+| **Hoplite d'Athéna** | Grèce | 90 | Armure épaisse, Force et coups dévastateurs | Dès le départ |
+| **Prêtresse d'Anubis** | Égypte | 70 | Malédictions qui rongent les ennemis tour après tour | 8 Éclats divins |
+| **Moine du Lotus** | Himalaya | 72 | Accumule la Sérénité (armure automatique) et l'énergie | 18 Éclats divins |
+
+### 2 actes, 16 étages
+
+| Acte | Étages | Boss |
+|---|---|---|
+| **I. Les sables des dieux** | 8 étages + boss | Apophis, Serpent du Chaos |
+| **II. Le monde des morts** | 6 étages + boss | Yama, Roi des Enfers |
+
+### En chiffres
+
+- **50 cartes** (15 Hoplite, 16 Prêtresse, 17 Moine, 2 communes), toutes améliorables à l'autel
+- **22 ennemis** : 14 ennemis normaux, 6 élites et 2 boss
+- **18 reliques**, **5 potions**, **8 événements**
+- **11 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
+
+<details>
+<summary>Liste des ennemis</summary>
+
+| Type | Ennemis |
+|---|---|
+| Acte I | Harpie, Scarabée géant, Preta affamé, Momie, Satyre, Méduse, Tengu, Chacal des sables, Cobra royal, Lion de Némée |
+| Acte II | Ombre errante, Oni de Naraka, Cerbère, Gashadokuro (et des revenants de l'acte I) |
+| Élites | Cyclope, Sphinx, Asura aux six bras, Ammit la Dévoreuse, Minotaure, Gardien des chaudrons (acte II seulement) |
+| Boss | Apophis, Serpent du Chaos · Yama, Roi des Enfers |
+
+</details>
+
+### Rejouabilité
+
+- **Éclats divins** : gagnés à chaque partie, victoire ou défaite. Ils débloquent les héros et achètent des **Bénédictions** permanentes (PV en plus, or de départ, relique au départ).
+- **Ascension** : après une victoire, 10 niveaux de difficulté cumulatifs se débloquent, un par un. Les élites, les ennemis et les boss deviennent plus coriaces. Chaque niveau rapporte des Éclats en plus.
+- **Défi du jour** : la même partie pour tout le monde ce jour-là (même héros, même carte, mêmes tirages), sans Bénédictions. Le meilleur résultat du jour est retenu.
+
+## Commandes
+
+| Action | Souris / tactile | Clavier |
+|---|---|---|
+| Jouer une carte | Cliquer la carte, puis la cible | `1` à `9` pour la carte, puis `1` à `9` pour la cible |
+| Annuler une sélection | Clic droit ou appui long | `Échap` |
+| Finir le tour | Bouton « Fin du tour » | `E` |
+| Feuilleter le Grimoire | Flèches à l'écran | `←` `→`, `Échap` pour fermer |
+
+Dans les **réglages** (⚙) : vitesse du tour ennemi (Normale, Rapide, Instantanée). Le bouton 🔊 coupe le son.
+
+## Lancer le jeu en local
+
+Le jeu est écrit en HTML, CSS et JavaScript, sans dépendance ni étape de build.
 
 ```bash
-python3 -m http.server 8000   # puis http://localhost:8000
+git clone https://github.com/MathisKairis/echos-du-pantheon.git
+cd echos-du-pantheon
+python3 -m http.server 8000   # puis ouvrir http://localhost:8000
 ```
 
-## Contenu (V1)
+Vous pouvez aussi ouvrir directement `index.html` dans le navigateur.
 
-- **3 héros** : Hoplite d'Athéna (armure / force), Prêtresse d'Anubis (malédiction = poison), Moine du Lotus (sérénité / énergie)
-- **34 cartes**, améliorables à l'autel ou via certains événements
-- **Carte à embranchements** : 8 étages + boss (combat, élite, autel, marchand, oracle, trésor)
-- **10 ennemis** dont 3 élites (Cyclope, Sphinx, Asura) et un boss : Apophis, Serpent du Chaos
-- **14 reliques**, 5 événements
-- **Méta-progression** (localStorage) : les Éclats divins débloquent les héros et achètent des Bénédictions
+## Structure du projet
 
-## Structure
-
-| Fichier | Rôle |
+| Chemin | Rôle |
 |---|---|
-| `src/data.js` | Toutes les données : cartes, héros, ennemis, reliques, événements |
-| `src/game.js` | Moteur : combat, carte, écrans, méta |
-| `style.css` | Style |
-| `assets/sprites/` | Sprites pixel art générés avec SpriteCook |
-| `spritecook-assets.json` | Manifeste des `asset_id` SpriteCook (pour régénérer / dériver des sprites) |
+| `index.html` | Page unique ; charge les scripts dans l'ordre ci-dessous |
+| `src/data.js` | Toutes les données de jeu : effets, cartes, héros, reliques, ennemis, rencontres, actes, Ascension, événements, potions, Bénédictions |
+| `src/book.js` | Les 12 pages du Grimoire et le moment où chacune s'ouvre |
+| `src/sfx.js` | Sons synthétisés (Web Audio, aucun fichier audio) |
+| `src/game.js` | Moteur : combat, carte du monde, écrans, sauvegarde |
+| `style.css` | Mise en page et animations (s'adapte du téléphone au grand écran) |
+| `assets/sprites/` | Sprites pixel art (héros, ennemis, cartes, reliques, décors) |
+| `spritecook-assets.json` | Identifiants SpriteCook de chaque sprite, pour régénérer ou décliner une image |
+| `tests/` | Tests automatisés Playwright |
+| `docs/` | Captures du README, spécifications et plans de développement |
 
-Ajouter une carte : une entrée dans `CARDS` (`src/data.js`) + une image `assets/sprites/card_<id>.png`
-(un placeholder s'affiche si l'image manque).
+**Sauvegarde.** Tout est stocké dans le `localStorage` du navigateur, sous la clé `edp-meta-v1` : Éclats, Bénédictions, Ascension, réglages, Défi du jour, pages du Grimoire lues. Une sauvegarde abîmée ou ancienne est corrigée au chargement au lieu de bloquer le jeu.
+
+## Ajouter du contenu
+
+Presque tout se fait dans `src/data.js`, sans toucher au moteur.
+
+**Une carte.** Ajoutez une entrée dans `CARDS` :
+
+```js
+lance: { name: 'Lance de Persée', cost: 1, type: 'attaque', rarity: 'commune', pool: 'hoplite', target: 'enemy',
+  v: 9, vu: 12, desc: v => `Inflige ${v} dégâts.`, play: (g, v) => g.attack(v) },
+```
+
+- `v` est la valeur de base et `vu` la valeur après amélioration.
+- `pool` est le héros qui peut obtenir la carte.
+- `target` vaut `enemy`, `all` ou `self`.
+
+L'image attendue est `assets/sprites/card_<id>.png`. Le champ `art: '<autre id>'` permet de réutiliser l'illustration d'une autre carte. Si l'image manque, une illustration de remplacement s'affiche.
+
+**Un ennemi.** Ajoutez une entrée dans `ENEMIES` avec ses PV (`hp: [min, max]`) et sa liste d'intentions, jouées en boucle. Une intention peut contenir :
+- `a` : dégâts, avec `h` pour le nombre de coups ;
+- `b` : armure ;
+- `s` : Force ;
+- `heal` : soin ;
+- `weak`, `vuln`, `poison` : effets appliqués au héros.
+
+Placez-le ensuite dans une rencontre (`ENCOUNTERS` pour l'acte I, `ACTS[1]` pour l'acte II). Le sprite attendu est `assets/sprites/enemy_<id>.png`, avec l'ennemi tourné vers la gauche.
+
+**L'équilibrage.** Tous les réglages sont commentés en haut de leur bloc dans `src/data.js` :
+- `SCALING` : montée en puissance par étage ;
+- `SHARDS` : gain d'Éclats ;
+- `ASCENSION` : niveaux de difficulté.
+
+## Tests
+
+Les tests lancent le vrai jeu dans Chromium, avec Playwright, et jouent des parties automatiques.
+
+```bash
+cd tests
+npm install
+npx playwright install chromium
+npm test            # suite complète, quelques minutes
+npm run test:long   # 10 parties complètes jusqu'au boss final, environ 15 minutes
+```
+
+| Fichier | Ce qu'il vérifie |
+|---|---|
+| `smoke.js` | Parties aléatoires complètes, sans erreur JavaScript ni écran bloqué |
+| `book-data.js`, `book.js`, `qa-book.js` | Le Grimoire : contenu cohérent avec les données, ouverture au bon moment |
+| `layout.js` | Pas de chevauchement, du téléphone au grand écran |
+| `juice.js` | Animations et retours visuels |
+| `confort.js` | Annulation, vitesse du tour ennemi, statistiques de fin |
+| `rejouabilite.js` | Montée en puissance, Ascension, acte II, Défi du jour, anciennes sauvegardes |
+| `main.js` | Cartes gardées en main d'un tour à l'autre |
+| `combos.js` | Cartes combo (Réserve de guerre, Contagion, Patience, Dernier souffle) |
+
+Pour déboguer, ajoutez `#debug` à l'adresse du jeu. L'objet `window.__edp` est alors exposé dans la console : `debugCombat(['cyclope'])`, `act2()`, `yama()`…
+
+## Publication
+
+Le site est publié par **GitHub Pages** depuis la branche `main`. Chaque push sur `main` met le jeu en ligne en une minute environ. Le développement se fait sur des branches dédiées, fusionnées dans `main` une fois les tests passés.
+
+## Crédits
+
+- Conception et direction : [MathisKairis](https://github.com/MathisKairis)
+- Sprites : générés avec [SpriteCook](https://spritecook.ai) ; les identifiants sont listés dans `spritecook-assets.json`
+- Code, équilibrage et tests : développés avec Claude Code
