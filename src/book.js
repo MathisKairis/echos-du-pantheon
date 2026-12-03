@@ -10,7 +10,7 @@ const BOOK = [
   { id: 'chemin', title: 'Le chemin', art: ['scene_autel', 'npc_marchand', 'scene_tresor'], trigger: 'map',
     html: "Choisis ta route vers le haut : tu ne peux aller que vers les cases <b>reliées</b> à la tienne.<br>⚔ Combat, ☠ Élite (plus dur, relique garantie), 🔥 Autel (repos), ⚖ Marchand, ? Oracle, ◈ Trésor, ♛ Boss." },
   { id: 'cartes', title: 'Jouer des cartes', art: ['card_frappe'], trigger: 'combat',
-    html: "Chaque tour, tu piocheras <b>5 cartes</b> et tu as <b>3 énergie</b>.<br>Le cercle doré en haut à gauche d'une carte indique son coût en énergie. Clique sur une carte pour la jouer (ou touche 1 à 9).<br>Quand tu as fini, clique sur <b>Fin du tour</b> (ou touche E). Survole tout pour avoir une explication." },
+    html: "Chaque tour, tu as <b>3 énergie</b> et tu pioches jusqu'à avoir <b>5 cartes</b> en main.<br>Les cartes que tu ne joues pas <b>restent dans ta main</b> pour le tour suivant (10 cartes maximum) : garde celles qui seront utiles plus tard.<br>Le cercle doré en haut à gauche d'une carte indique son coût en énergie. Clique sur une carte pour la jouer (ou touche 1 à 9).<br>Quand tu as fini, clique sur <b>Fin du tour</b> (ou touche E). Survole tout pour avoir une explication." },
   { id: 'ennemi', title: "Lire l'ennemi", art: ['enemy_harpie'], trigger: 'combat',
     html: "La bulle au-dessus de l'ennemi annonce ce qu'il va faire à son tour.<br>⚔ 8 = il t'attaque pour 8 dégâts (⚔ 8 ×2 = deux coups de 8). 🛡 = il gagne de l'armure, ▲ = il se renforce, ✖ = il t'affaiblit, ♥ = il se soigne.<br>Prépare ta défense en conséquence !" },
   { id: 'armure', title: "L'armure", art: ['card_parade'], trigger: 'combat',

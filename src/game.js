@@ -463,7 +463,8 @@
     if (C.P.st.deathbook) alive().forEach(e => G.apply(e, 'poison', C.P.st.deathbook));
     C.maxEnergy = 3 + (C.P.st.awaken || 0) + (C.turn === 1 && hasRelic('hermes') ? 1 : 0) + (hasRelic('dharma') && C.turn % 3 === 0 ? 1 : 0);
     C.energy = C.maxEnergy;
-    drawCards(5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0));
+    // Les cartes non jouées restent en main : on complète jusqu'à 5 (+2 au 1er tour avec Horus)
+    drawCards(Math.max(0, 5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0) - C.hand.length));
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
     const intro = C.turn === 1 && { boss: `${ENEMIES[ACTS[run.act].boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
     renderCombat();
@@ -516,7 +517,6 @@
     busy = true;
     hideTip();
     C.sel = null;
-    C.discard.push(...C.hand); C.hand = [];
     if (C.P.st.zen) G.apply(C.P, 'serenity', C.P.st.zen);
     if (C.P.st.serenity) { G.block(C.P.st.serenity); C.P.st.serenity--; }
     if (hasRelic('lotus')) G.block(2);
@@ -622,7 +622,7 @@
           <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
             .replace('<div class="cost">', `<div class="key">${i + 1}</div><div class="cost">`)).join('')}</div>
           <div class="side">
-            <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E)')}>Fin du tour</button>
+            <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E).<br>Vos cartes non jouées restent en main ; au tour suivant, vous complétez jusqu\'à 5 cartes.')}>Fin du tour</button>
             <div class="piles">
               <button class="pile" id="pile-disc" ${tipAttr('Défausse : remélangée dans la pioche quand celle-ci est vide.')}>♻ <b>${C.discard.length}</b><small>Défausse</small></button>
               ${C.exhaust.length ? `<button class="pile" id="pile-exh" ${tipAttr('Cartes épuisées et pouvoirs joués (retirés pour ce combat).')}>✕ <b>${C.exhaust.length}</b><small>Épuisées</small></button>` : ''}
@@ -1140,7 +1140,7 @@
     message('Comment jouer', `
       <b>But</b> : traverser 8 étages et vaincre Apophis, le Serpent du Chaos, puis 6 étages des Enfers jusqu'à Yama.<br><br>
       <b>Carte</b> : choisissez votre chemin entre combats, élites (relique garantie), autels, marchands et rencontres.<br><br>
-      <b>Combat</b> : chaque tour, vous piochez 5 cartes et avez 3 <b class="kw k-energy">énergie</b>.
+      <b>Combat</b> : vos cartes non jouées restent en main et, chaque tour, vous complétez votre main jusqu'à 5 cartes. Vous avez 3 <b class="kw k-energy">énergie</b>.
       Les ennemis affichent leur <b>prochaine action</b> : anticipez !
       L'<b class="kw k-block">armure</b> absorbe les dégâts mais disparaît au tour suivant.<br><br>
       <b>Entre les combats</b> : ajoutez des cartes, améliorez-les, trouvez reliques et potions.<br><br>
