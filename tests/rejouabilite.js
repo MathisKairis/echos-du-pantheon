@@ -42,9 +42,11 @@ async function open(extra = {}, raw = false) {
     const g = await open(), p = g.page;
     const before = await p.evaluate(() => { __edp.screen('map'); __edp.run.hp = 10; return { relics: __edp.run.relics.length, max: __edp.run.maxHp }; });
     await p.evaluate(() => __edp.screen('bossWin'));
-    const after = await p.evaluate(() => ({ act: __edp.run.act, hp: __edp.run.hp, relics: __edp.run.relics.length, floors: __edp.run.map.length }));
+    const after = await p.evaluate(() => ({ act: __edp.run.act, hp: __edp.run.hp, max: __edp.run.maxHp, relics: __edp.run.relics.length, floors: __edp.run.map.length, got: __edp.run.relics.at(-1) }));
     check(after.act === 1 && after.floors === 7, `(2) acte 2 non lancé : ${JSON.stringify(after)}`);
-    check(after.hp === 10 + Math.floor(before.max * 0.5), `(2) soin de fin d'acte : ${after.hp}`);
+    // Soin appliqué avant la relique tirée au hasard : Pomme d'or (+10 PV) et Ambroisie (PV au max) modifient ensuite les PV
+    const healed = 10 + Math.floor(before.max * 0.5), want = { pomme: healed + 10, ambroisie: after.max }[after.got] ?? healed;
+    check(after.hp === want, `(2) soin de fin d'acte : ${after.hp} PV (attendu ${want}, relique ${after.got})`);
     check(after.relics === before.relics + 1, '(2) relique de fin d\'acte absente');
     check((await p.textContent('.msg')).includes('Yama'), '(2) message de transition sans Yama');
     await p.click('#ok');

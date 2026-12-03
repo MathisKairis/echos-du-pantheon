@@ -157,5 +157,9 @@
  {"label": "enemy_ombre", "asset_id": "90f1d5ac-a5e4-453a-b325-6a2c94b7c4e4", "sha12": "8d5324131a46"},
  {"label": "enemy_oni", "asset_id": "54d13b74-3064-4d40-b9b3-c814898dbd55", "sha12": "a1b75c4db863"},
  {"label": "enemy_cerbere", "asset_id": "9764bd63-e547-4f5f-8a60-302c11dc11d4", "sha12": "80948996afb7"},
- {"label": "enemy_yama", "asset_id": "aca1c7fe-1b9b-4741-a737-993fa366ffbc", "sha12": "3a92cc0dc0e5"}
+ {"label": "enemy_yama", "asset_id": "aca1c7fe-1b9b-4741-a737-993fa366ffbc", "sha12": "3a92cc0dc0e5"},
+ {"label": "enemy_cobra", "asset_id": "00b6aedb-8585-4911-8a2c-fe0b0e7482db", "sha12": "4137f19766b6"},
+ {"label": "enemy_lion", "asset_id": "d6d5c096-a361-493b-bdb0-349ee603b077", "sha12": "0f6d3beab652"},
+ {"label": "enemy_gasha", "asset_id": "c57a07a0-5a3c-4ca2-a674-331df279ece2", "sha12": "f49b0a91fc2a"},
+ {"label": "enemy_chaudron", "asset_id": "15c2a1c1-7ef0-4322-8dc9-b781737b6fcb", "sha12": "010859c1cebf", "note": "généré par l'utilisateur sur son autre compte SpriteCook"}
 ]

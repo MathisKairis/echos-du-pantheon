@@ -146,6 +146,21 @@ const CARDS = {
   nirvana:  { name: 'Nirvana', cost: 2, type: 'compétence', rarity: 'rare', pool: 'moine', target: 'self',
     v: { m: 2 }, vu: { m: 3 }, desc: v => `Gagne ${v.m}× votre Sérénité en armure.`,
     play: (g, v) => g.block((g.player().st.serenity || 0) * v.m) },
+
+  // ---- Combos de la main conservée (API de game.js : g.handSize(), g.discardHand())
+  reserve:  { name: 'Réserve de guerre', cost: 1, type: 'compétence', rarity: 'commune', pool: 'hoplite', target: 'self', art: 'phalange',
+    v: { b: 2, m: 10 }, vu: { b: 3, m: 10 }, desc: v => `Gagne ${v.b} armure par autre carte en main (max ${v.m}).`,
+    play: (g, v) => g.block(Math.min(v.m, v.b * g.handSize())) },
+  contagion: { name: 'Contagion', cost: 1, type: 'compétence', rarity: 'rare', pool: 'pretresse', target: 'enemy', art: 'fleaux',
+    v: { p: 50 }, vu: { p: 100 }, desc: v => `Applique aux autres ennemis ${v.p}% de la Malédiction de la cible.`,
+    play: (g, v, t) => g.enemies().filter(e => e !== t).forEach(e => g.apply(e, 'poison', Math.floor((t.st.poison || 0) * v.p / 100))) },
+  patience: { name: 'Patience', cost: 0, type: 'compétence', rarity: 'commune', pool: 'moine', target: 'self', exhaust: true, art: 'paix',
+    v: { m: 3 }, vu: { m: 4 }, desc: v => `Gagne 1 Sérénité par autre carte en main (max ${v.m}). Épuisée.`,
+    play: (g, v) => g.apply(g.player(), 'serenity', Math.min(v.m, g.handSize())) },
+  souffle:  { name: 'Dernier souffle', cost: 1, type: 'compétence', rarity: 'rare', pool: 'moine', target: 'self', exhaust: true, art: 'nirvana',
+    v: { k: 2, m: 3, n: 3 }, vu: { k: 1, m: 3, n: 3 },
+    desc: v => `Défaussez votre main. Gagne 1 énergie par carte défaussée au-delà de ${v.k} (max ${v.m}). Pioche ${v.n} cartes. Épuisée.`,
+    play: (g, v) => { const n = g.discardHand(); g.energy(Math.min(v.m, Math.max(0, n - v.k))); g.draw(v.n); } },
 };
 
 // ---------------------------------------------------------------- Personnages
@@ -194,6 +209,8 @@ const ENEMIES = {
   meduse:   { name: 'Méduse',            hp: [30, 34], moves: [{ n: 'Regard pétrifiant', weak: 2, vuln: 1 }, { n: 'Chevelure de serpents', a: 3, h: 3, poison: 2 }, { n: 'Flèche', a: 10 }] },
   tengu:    { name: 'Tengu',             hp: [28, 32], moves: [{ n: 'Rafale', a: 3, h: 3 }, { n: 'Envol', b: 10, s: 1 }, { n: 'Coup de bec', a: 10 }] },
   chacal:   { name: 'Chacal des sables', hp: [14, 17], moves: [{ n: 'Morsure', a: 5 }, { n: 'Hurlement', s: 1, b: 4 }] },
+  cobra:    { name: 'Cobra royal',       hp: [20, 24], moves: [{ n: 'Crachat de venin', a: 4, poison: 2 }, { n: 'Morsure', a: 8 }, { n: 'Posture', b: 6, weak: 1 }] },
+  lion:     { name: 'Lion de Némée',     hp: [32, 36], moves: [{ n: 'Peau invulnérable', b: 12, s: 1 }, { n: 'Griffes', a: 7, h: 2 }, { n: 'Bond', a: 11 }] },
   cyclope:  { name: 'Cyclope',  elite: true, hp: [66, 72], moves: [{ n: 'Rugissement', s: 3 }, { n: 'Massue', a: 16 }, { n: 'Rochers', a: 6, h: 2 }] },
   sphinx:   { name: 'Sphinx',   elite: true, hp: [58, 62], moves: [{ n: 'Énigme', vuln: 2, weak: 2 }, { n: 'Griffes', a: 14 }, { n: 'Garde', b: 14, a: 6 }] },
   asura:    { name: 'Asura aux six bras', elite: true, hp: [62, 66], moves: [{ n: 'Six bras', a: 2, h: 6 }, { n: 'Fureur', s: 1, b: 10 }, { n: 'Six bras', a: 2, h: 6 }] },
@@ -203,6 +220,8 @@ const ENEMIES = {
   ombre:    { name: 'Ombre errante',     hp: [24, 28], moves: [{ n: 'Plainte glaçante', weak: 2, vuln: 1 }, { n: 'Toucher des morts', a: 5, poison: 2 }, { n: 'Toucher des morts', a: 5, poison: 2 }] },
   oni:      { name: 'Oni de Naraka',     hp: [48, 54], moves: [{ n: 'Rage', s: 2 }, { n: 'Massue de fer', a: 10 }, { n: 'Massue de fer', a: 10, b: 6 }] },
   cerbere:  { name: 'Cerbère',           hp: [42, 48], moves: [{ n: 'Trois gueules', a: 4, h: 3 }, { n: 'Hurlement', b: 8, weak: 1 }, { n: 'Morsure', a: 13 }] },
+  gasha:    { name: 'Gashadokuro',       hp: [38, 44], moves: [{ n: 'Se relever', b: 12, s: 1 }, { n: 'Écrasement', a: 15 }, { n: 'Os brisés', a: 4, h: 3 }] },
+  chaudron: { name: 'Gardien des chaudrons', elite: true, hp: [64, 68], moves: [{ n: 'Attiser les flammes', b: 10, s: 2 }, { n: 'Huile bouillante', a: 6, h: 2, poison: 2 }, { n: 'Massue de pierre', a: 17 }] },
   yama:     { name: 'Yama, Roi des Enfers', boss: true, hp: [165, 165],
     moves: [{ n: 'Balance des âmes', b: 20, vuln: 2 }, { n: 'Verdict', a: 19 }, { n: 'Chaînes infernales', a: 5, h: 3, poison: 3 }, { n: 'Sentence', s: 2, weak: 2 }] },
   apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [150, 150],
@@ -211,7 +230,7 @@ const ENEMIES = {
 
 const ENCOUNTERS = {
   easy:  [['harpie'], ['scarabee'], ['preta'], ['chacal', 'chacal']],
-  hard:  [['momie'], ['satyre', 'chacal'], ['harpie', 'harpie'], ['momie', 'chacal'], ['scarabee', 'preta'], ['satyre', 'harpie'],
+  hard:  [['momie'], ['satyre', 'chacal'], ['harpie', 'harpie'], ['momie', 'chacal'], ['cobra', 'harpie'], ['lion', 'chacal'], ['scarabee', 'preta'], ['satyre', 'harpie'],
           ['meduse'], ['tengu'], ['tengu', 'chacal']],
   elite: [['cyclope'], ['sphinx'], ['asura'], ['ammit'], ['minotaure']],
   boss:  [['apophis']],
@@ -226,8 +245,8 @@ const ACTS = [
     easy: ENCOUNTERS.easy, hard: ENCOUNTERS.hard, elite: ENCOUNTERS.elite },
   { name: 'Le monde des morts', floors: 6, boss: 'yama', scaleBase: 3, easyUntil: 1, healAfter: 0, relicAfter: false,
     easy: [['ombre'], ['oni'], ['ombre', 'ombre']],
-    hard: [['cerbere'], ['oni', 'ombre'], ['cerbere', 'ombre'], ['momie', 'ombre'], ['meduse'], ['tengu', 'ombre'], ['scarabee', 'oni']],
-    elite: ENCOUNTERS.elite },
+    hard: [['cerbere'], ['oni', 'ombre'], ['cerbere', 'ombre'], ['momie', 'ombre'], ['meduse'], ['tengu', 'ombre'], ['scarabee', 'oni'], ['gasha']],
+    elite: [['cyclope'], ['sphinx'], ['asura'], ['ammit'], ['minotaure'], ['chaudron']] },
 ];
 
 // ---------------------------------------------------------------- Montée en puissance par étage

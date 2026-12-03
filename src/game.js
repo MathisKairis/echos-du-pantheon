@@ -153,7 +153,7 @@
     return `<div class="card ${d.type} r-${d.rarity} ${c.up ? 'up' : ''} ${extra}" data-uid="${c.uid}" ${tips ? tipAttr(tips) : ''}>
       <div class="cost">${ccost(c)}</div>
       <div class="cname">${esc(cname(c))}</div>
-      <div class="cart">${spr('card_' + c.id, 'cardart')}</div>
+      <div class="cart">${spr('card_' + (d.art || c.id), 'cardart')}</div>
       <div class="ctype">${TYPE_LABEL[d.type]}${d.rarity === 'rare' ? ' · rare' : ''}</div>
       <div class="cdesc">${cardDesc(c, target)}</div>
     </div>`;
@@ -428,6 +428,8 @@
     apply(t, st, n) { if (n > 0 && t.hp > 0) t.st[st] = (t.st[st] || 0) + n; },
     draw(n) { drawCards(n); },
     energy(n) { C.energy += n; },
+    handSize: () => C.hand.length, // la carte jouée est déjà sortie de la main (playCard)
+    discardHand() { const n = C.hand.length; C.discard.push(...C.hand); C.hand = []; C.sel = null; return n; },
     heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); SFX.play('heal'); },
     loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, cls: 'dmg' }); reviveCheck(); },
   };
