@@ -199,6 +199,12 @@ const ENEMIES = {
   asura:    { name: 'Asura aux six bras', elite: true, hp: [62, 66], moves: [{ n: 'Six bras', a: 2, h: 6 }, { n: 'Fureur', s: 1, b: 10 }, { n: 'Six bras', a: 2, h: 6 }] },
   ammit:    { name: "Ammit, la Dévoreuse", elite: true, hp: [64, 68], moves: [{ n: 'Rugissement', s: 2, b: 10 }, { n: 'Dévorer le cœur', a: 14, heal: 5 }, { n: 'Morsure', a: 7, h: 2 }] },
   minotaure: { name: 'Minotaure', elite: true, hp: [68, 72], moves: [{ n: 'Labyrinthe', b: 12, s: 2 }, { n: 'Charge', a: 18 }, { n: 'Coups de cornes', a: 8, h: 2 }] },
+  // Acte 2 : le monde des morts (Enfers grecs / Duat / Naraka)
+  ombre:    { name: 'Ombre errante',     hp: [24, 28], moves: [{ n: 'Plainte glaçante', weak: 2, vuln: 1 }, { n: 'Toucher des morts', a: 5, poison: 2 }, { n: 'Toucher des morts', a: 5, poison: 2 }] },
+  oni:      { name: 'Oni de Naraka',     hp: [48, 54], moves: [{ n: 'Rage', s: 2 }, { n: 'Massue de fer', a: 10 }, { n: 'Massue de fer', a: 10, b: 6 }] },
+  cerbere:  { name: 'Cerbère',           hp: [42, 48], moves: [{ n: 'Trois gueules', a: 4, h: 3 }, { n: 'Hurlement', b: 8, weak: 1 }, { n: 'Morsure', a: 13 }] },
+  yama:     { name: 'Yama, Roi des Enfers', boss: true, hp: [165, 165],
+    moves: [{ n: 'Balance des âmes', b: 20, vuln: 2 }, { n: 'Verdict', a: 19 }, { n: 'Chaînes infernales', a: 5, h: 3, poison: 3 }, { n: 'Sentence', s: 2, weak: 2 }] },
   apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [150, 150],
     moves: [{ n: 'Ténèbres', poison: 4, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
 };
@@ -210,6 +216,46 @@ const ENCOUNTERS = {
   elite: [['cyclope'], ['sphinx'], ['asura'], ['ammit'], ['minotaure']],
   boss:  [['apophis']],
 };
+
+// ---------------------------------------------------------------- Actes
+// floors : nombre d'étages avant le boss ; scaleBase : valeur ajoutée à (étage de l'acte) pour SCALING (k = max(0, étage + scaleBase - from)).
+// healAfter : fraction de PV max rendue à la fin de l'acte (après le boss) ; relicAfter : relique offerte.
+// Combats : easy pour les étages < easyUntil, sinon hard ; elite commun.
+const ACTS = [
+  { name: 'Les sables des dieux', floors: 8, boss: 'apophis', scaleBase: 0, easyUntil: 3, healAfter: 0.5, relicAfter: true,
+    easy: ENCOUNTERS.easy, hard: ENCOUNTERS.hard, elite: ENCOUNTERS.elite },
+  { name: 'Le monde des morts', floors: 6, boss: 'yama', scaleBase: 3, easyUntil: 1, healAfter: 0, relicAfter: false,
+    easy: [['ombre'], ['oni'], ['ombre', 'ombre']],
+    hard: [['cerbere'], ['oni', 'ombre'], ['cerbere', 'ombre'], ['momie', 'ombre'], ['meduse'], ['tengu', 'ombre'], ['scarabee', 'oni']],
+    elite: ENCOUNTERS.elite },
+];
+
+// ---------------------------------------------------------------- Montée en puissance par étage
+// k = max(0, étage de l'acte + ACTS[act].scaleBase - from) ; étage de l'acte : 0 = premier combat. Ne s'applique pas au boss.
+// PV ennemi x (1 + k*hp) ; dégâts des attaques ennemies (champ a) x (1 + k*dmg), arrondi ; combat à 2+ ennemis : PV x duoHp.
+const SCALING = { from: 2, hp: 0.05, dmg: 0.10, duoHp: 0.75 };
+
+// Éclats divins gagnés en fin de partie (16 étages) : floor(étageAbsolu * perFloor) + élites * elite + (victoire ? win + niveauAscension * asc : 0)
+// Rythme proche d'avant (9 étages, 1 par étage) : ~0.6 par étage.
+const SHARDS = { perFloor: 0.6, elite: 2, win: 10, asc: 2 };
+
+// ---------------------------------------------------------------- Ascension (niveaux de difficulté, cumulatifs)
+// Niveau N actif = effets des niveaux 1..N. Valeurs par défaut : voir ASC_BASE. Voir ascParams(lvl).
+const ASC_BASE = { eliteHp: 1, goldMul: 1, restHeal: 0.3, dmgMul: 1, hpMul: 1, startPotion: true, bossHp: 1, maxHpMul: 1, bossStr: 0 };
+const ASCENSION = [
+  { lvl: 1,  name: 'Élites robustes',     desc: 'Les élites ont 20 % de PV en plus.',                   eliteHp: 1.2 },
+  { lvl: 2,  name: 'Bourse légère',       desc: "Vous gagnez 25 % d'or en moins.",                      goldMul: 0.75 },
+  { lvl: 3,  name: 'Flamme vacillante',   desc: "L'autel ne soigne plus que 20 % des PV (au lieu de 30 %).", restHeal: 0.2 },
+  { lvl: 4,  name: 'Coups plus durs',     desc: 'Les attaques des ennemis normaux et des élites font 10 % de dégâts en plus (pas celles des boss).', dmgMul: 1.1 },
+  { lvl: 5,  name: 'Ennemis endurcis',    desc: 'Les ennemis normaux ont 15 % de PV en plus.',          hpMul: 1.15 },
+  { lvl: 6,  name: 'Sans provisions',     desc: 'Vous ne commencez plus avec une potion.',              startPotion: false },
+  { lvl: 7,  name: 'Boss grandis',      desc: 'Les boss (Apophis, Yama) ont 7 % de PV en plus.',                   bossHp: 1.07 },
+  { lvl: 8,  name: 'Corps fragile',       desc: 'Vos PV max de départ sont réduits de 7 %.',            maxHpMul: 0.93 },
+  { lvl: 9,  name: 'Boss enragés',      desc: 'Les boss commencent le combat avec +1 Force.',            bossStr: 1 },
+  { lvl: 10, name: 'Chaos absolu',        desc: 'Les boss commencent le combat avec +2 Force (au total).', bossStr: 2 },
+];
+// Paramètres cumulés pour un niveau donné (0 = partie normale)
+const ascParams = lvl => ASCENSION.filter(a => a.lvl <= lvl).reduce((p, { lvl: _l, name: _n, desc: _d, ...e }) => Object.assign(p, e), { ...ASC_BASE });
 
 // ---------------------------------------------------------------- Événements (oracle)
 // choice.do(api) — api : run, heal, damage, gold, relic, pickCard, removeCard, upgradeCard, addCurse, log
@@ -249,7 +295,7 @@ const EVENTS = [
   { id: 'labyrinthe', title: 'Le labyrinthe de Dédale',
     text: "Des couloirs de pierre qui se tordent à l'infini. Au loin, un mugissement... et l'éclat d'un trésor.",
     choices: [
-      { label: "S'aventurer (50% : relique, sinon -14 PV)", do: a => { if (Math.random() < 0.5) a.relic(); else { a.damage(14); a.note('Le Minotaure vous a trouvé. Vous fuyez, blessé (-14 PV).'); } } },
+      { label: "S'aventurer (50% : relique, sinon -14 PV)", do: a => { if (a.chance(0.5)) a.relic(); else { a.damage(14); a.note('Le Minotaure vous a trouvé. Vous fuyez, blessé (-14 PV).'); } } },
       { label: 'Rebrousser chemin', do: () => {} },
     ] },
   { id: 'stupa', title: 'Le stupa des moines',

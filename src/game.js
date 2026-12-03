@@ -15,10 +15,19 @@
   app.addEventListener('animationend', e => { if (e.target === app) app.classList.remove('shake'); });
   // Petit son sur tous les boutons
   document.addEventListener('click', e => { if (e.target.closest?.('button:not(:disabled), .mnode, .char')) SFX.play('click'); }, true);
-  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  // Hasard du jeu : Math.random, ou suite à graine (mulberry32) pour le Défi du jour. Animations et sons gardent Math.random.
+  let rng = Math.random;
+  const seeded = str => {
+    let a = 0; for (const c of str) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
+  const rnd = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  const pick = arr => arr[Math.floor(rng() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Vitesse du tour ennemi (réglage ⚙) : multiplie les pauses entre les actions ennemies
+  const SPEEDS = { normal: ['Normale', 1], rapide: ['Rapide', .5], instant: ['Instantanée', 0] };
+  const pause = ms => sleep(ms * SPEEDS[meta.speed][1]);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tipAttr = html => `data-tip="${esc(html)}"`;
 
@@ -88,6 +97,8 @@
 
   // ---------------------------------------------------------------- Méta-progression (localStorage)
   const META_KEY = 'edp-meta-v1';
+  const TOTAL_FLOORS = ACTS.reduce((t, a) => t + a.floors + 1, 0); // 9 + 7 = 16 étages, boss compris
+  const absFloor = () => ACTS.slice(0, run.act).reduce((t, a) => t + a.floors + 1, 0) + run.floor + 1; // étage continu, 0 avant le 1er choix
   // Entier >= 0 fini, sinon 0 (la méta vient du disque : on ne lui fait pas confiance)
   const num = v => { v = Math.floor(Number(v)); return Number.isFinite(v) && v > 0 ? v : 0; };
   function loadMeta() {
@@ -97,7 +108,19 @@
     const bless = {}, mb = m.bless && typeof m.bless === 'object' ? m.bless : {};
     BLESSINGS.forEach(b => { const l = Math.min(b.max, num(mb[b.id])); if (l) bless[b.id] = l; });
     const book = Array.isArray(m.book) ? BOOK.map(p => p.id).filter(id => m.book.includes(id)) : [];
-    return { shards: num(m.shards), earned: num(m.earned), runs: num(m.runs), wins: num(m.wins), bless, book, mute: m.mute === true };
+    return { shards: num(m.shards), earned: num(m.earned), runs: num(m.runs), wins: num(m.wins), bless, book, mute: m.mute === true,
+      speed: Object.hasOwn(SPEEDS, m.speed) ? m.speed : 'normal', asc: ascOf(m.asc), daily: dailyOf(m.daily) };
+  }
+  // Ascension max débloquée par héros (0 à 10)
+  function ascOf(a) {
+    const out = {};
+    Object.keys(CHARACTERS).forEach(k => { out[k] = Math.min(ASCENSION.length, num(a && typeof a === 'object' ? a[k] : 0)); });
+    return out;
+  }
+  // Meilleur résultat du Défi du jour : { date: 'AAAA-MM-JJ', floor, won }
+  function dailyOf(d) {
+    if (!d || typeof d !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
+    return { date: d.date, floor: Math.min(TOTAL_FLOORS, num(d.floor)), won: d.won === true };
   }
   let meta = loadMeta();
   SFX.muted = meta.mute;
@@ -139,7 +162,7 @@
   const rollCards = (n, rareChance) => {
     const out = new Set();
     let guard = 0;
-    while (out.size < n && guard++ < 100) out.add(pick(poolFor(run.char, Math.random() < rareChance ? 'rare' : 'commune')));
+    while (out.size < n && guard++ < 100) out.add(pick(poolFor(run.char, rng() < rareChance ? 'rare' : 'commune')));
     return [...out].map(id => mkCard(id));
   };
 
@@ -161,21 +184,25 @@
     return id;
   };
 
-  function newRun(charId) {
-    const ch = CHARACTERS[charId];
-    const maxHp = ch.hp + 4 * (meta.bless.vigueur || 0);
-    run = { char: charId, maxHp, hp: maxHp, gold: 99 + 25 * (meta.bless.tresor || 0), deck: ch.deck.map(id => mkCard(id)),
-      relics: [], potions: ['nectar'], floor: -1, node: null, map: genMap(), elites: 0, kills: 0, combats: 0 };
+  // daily : Défi du jour (graine = date, sans Bénédictions, niveau 0)
+  function newRun(charId, asc = 0, daily = null) {
+    const ch = CHARACTERS[charId], A = ascParams(asc), bless = daily ? {} : meta.bless;
+    rng = daily ? seeded(daily) : Math.random;
+    const maxHp = Math.round((ch.hp + 4 * (bless.vigueur || 0)) * A.maxHpMul);
+    run = { char: charId, asc, daily, act: 0, maxHp, hp: maxHp, gold: 99 + 25 * (bless.tresor || 0), deck: ch.deck.map(id => mkCard(id)),
+      relics: [], potions: A.startPotion ? ['nectar'] : [], floor: -1, node: null, map: null, elites: 0, kills: 0, combats: 0,
+      stats: { dealt: 0, taken: 0, cards: 0, played: {}, gold: 0, start: Date.now() } }; // stats : écran de fin uniquement
+    run.map = genMap();
     addRelic(ch.relic);
-    if (meta.bless.faveur) addRelic(randomRelic());
+    if (bless.faveur) addRelic(randomRelic());
     meta.runs++; saveMeta();
     showMap();
   }
 
   // ---------------------------------------------------------------- Carte à embranchements
-  const FLOORS = 8; // + boss
+  // Étages par acte (+1 pour le boss) ; numérotation continue dans le HUD (1 à 16)
   function genMap() {
-    const floors = [];
+    const FLOORS = ACTS[run.act].floors, floors = [];
     for (let f = 0; f < FLOORS; f++) {
       const n = f === 0 ? 3 : rnd(3, 4);
       floors.push(Array.from({ length: n }, (_, i) => ({ f, i, n, type: nodeType(f), next: [] })));
@@ -187,8 +214,8 @@
       cur.forEach((node, i) => {
         const j = nxt.length === 1 ? 0 : Math.round(i * (nxt.length - 1) / (cur.length - 1));
         node.next.push(j);
-        if (Math.random() < 0.4 && nxt.length > 1) {
-          const k = Math.min(nxt.length - 1, Math.max(0, j + (Math.random() < 0.5 ? -1 : 1)));
+        if (rng() < 0.4 && nxt.length > 1) {
+          const k = Math.min(nxt.length - 1, Math.max(0, j + (rng() < 0.5 ? -1 : 1)));
           if (!node.next.includes(k)) node.next.push(k);
         }
       });
@@ -203,10 +230,10 @@
   }
   function nodeType(f) {
     if (f === 0) return 'combat';
-    if (f === 4) return 'tresor';
-    if (f === FLOORS - 1) return 'repos';
+    if (f === 4 && run.act === 0) return 'tresor';
+    if (f === ACTS[run.act].floors - 1) return 'repos';
     const w = [['combat', 45], ['event', 22], ['shop', 11], ...(f >= 2 ? [['elite', 13], ['repos', 9]] : [])];
-    let r = Math.random() * w.reduce((s, x) => s + x[1], 0);
+    let r = rng() * w.reduce((s, x) => s + x[1], 0);
     for (const [t, p] of w) { if ((r -= p) < 0) return t; }
     return 'combat';
   }
@@ -217,7 +244,7 @@
     shop:   { icon: '⚖', label: 'Marchand', desc: 'Acheter cartes, reliques, potions ; retirer une carte.' },
     event:  { icon: '?', label: 'Oracle', desc: 'Une rencontre mystérieuse avec des choix.' },
     tresor: { icon: '◈', label: 'Trésor', desc: 'Une relique gratuite.' },
-    boss:   { icon: '♛', label: 'Boss', desc: 'Apophis, le Serpent du Chaos.' },
+    boss:   { icon: '♛', label: 'Boss', desc: 'Le gardien de l\'acte : Apophis, puis Yama aux Enfers.' },
   };
 
   // ---------------------------------------------------------------- HUD
@@ -236,12 +263,12 @@
           <div class="hud-gold" ${tipAttr('Or : dépensez-le chez le Marchand')}>● ${run.gold} or</div>
         </div>
       </div>
-      <div class="hud-c">Étage <b>${Math.max(0, run.floor + 1)}</b> / ${FLOORS + 1}</div>
+      <div class="hud-c">Étage <b>${absFloor()}</b> / ${TOTAL_FLOORS}${run.asc ? ` <span class="hud-asc" ${tipAttr(`<b>Ascension ${run.asc}</b><br>${ascList(run.asc)}`)}>· Asc. ${run.asc}</span>` : ''}${run.daily ? ' · Défi' : ''}</div>
       <div class="hud-r">
         <div class="relics">${run.relics.map(r => `<span class="relic" ${tipAttr(`<b>${esc(RELICS[r].name)}</b><br>${esc(RELICS[r].desc)}`)}>${spr('relic_' + r, 'relic-ico')}</span>`).join('')}</div>
         <div class="pots">${pots}</div>
         <button class="btn small" id="btn-deck" ${tipAttr('Voir toutes vos cartes')}>🂠 Deck ${run.deck.length}</button>
-        ${bookBtn}${muteBtn()}
+        ${bookBtn}${setBtn}${muteBtn()}
       </div>
     </div>`;
   }
@@ -273,7 +300,7 @@
   function showMap() {
     C = null;
     const reachable = run.floor < 0 ? run.map[0].map((_, i) => i) : run.node.next;
-    const yOf = f => f / FLOORS * 84 + 8; // marge pour que les nœuds ne débordent pas du cadre
+    const yOf = f => f / ACTS[run.act].floors * 84 + 8; // marge pour que les nœuds ne débordent pas du cadre
     const rows = run.map.map((floor, f) => {
       const nodes = floor.map((n, i) => {
         const can = f === run.floor + 1 && reachable.includes(i);
@@ -309,9 +336,9 @@
 
   function enterNode(n) {
     switch (n.type) {
-      case 'combat': return startCombat(pick(run.floor < 3 ? ENCOUNTERS.easy : ENCOUNTERS.hard), 'combat');
-      case 'elite': return startCombat(pick(ENCOUNTERS.elite), 'elite');
-      case 'boss': return startCombat(pick(ENCOUNTERS.boss), 'boss');
+      case 'combat': return startCombat(pick(run.floor < ACTS[run.act].easyUntil ? ACTS[run.act].easy : ACTS[run.act].hard), 'combat');
+      case 'elite': return startCombat(pick(ACTS[run.act].elite), 'elite');
+      case 'boss': return startCombat([ACTS[run.act].boss], 'boss');
       case 'repos': return showRest();
       case 'shop': return showShop();
       case 'event': return showEvent(pick(EVENTS));
@@ -330,11 +357,13 @@
 
   function startCombat(ids, kind) {
     floaters.length = 0;
-    const scale = 1 + Math.max(0, run.floor - 3) * 0.06;
-    const enemies = ids.map((id, k) => {
-      const d = ENEMIES[id];
-      const hp = Math.round(rnd(d.hp[0], d.hp[1]) * (d.boss ? 1 : scale));
-      return { uid: 'e' + k, id, name: d.name, hp, maxHp: hp, block: 0, st: {}, mi: d.elite || d.boss ? 0 : rnd(0, d.moves.length - 1), intent: null };
+    // Montée en puissance (SCALING) et Ascension ; le boss n'a que les effets d'Ascension
+    const S = SCALING, A = ascParams(run.asc), k = Math.max(0, run.floor + ACTS[run.act].scaleBase - S.from);
+    const enemies = ids.map((id, n) => {
+      const d = ENEMIES[id], base = rnd(d.hp[0], d.hp[1]);
+      const hp = Math.round(d.boss ? base * A.bossHp : base * (1 + k * S.hp) * (d.elite ? A.eliteHp : A.hpMul) * (ids.length > 1 ? S.duoHp : 1));
+      return { uid: 'e' + n, id, name: d.name, hp, maxHp: hp, block: 0, st: d.boss && A.bossStr ? { str: A.bossStr } : {},
+        dmgMul: d.boss ? 1 : (1 + k * S.dmg) * A.dmgMul, mi: d.elite || d.boss ? 0 : rnd(0, d.moves.length - 1), intent: null };
     });
     const P = { uid: 'p', isPlayer: true, name: CHARACTERS[run.char].name, block: 0, st: {}, get hp() { return run.hp; }, set hp(v) { run.hp = v; }, get maxHp() { return run.maxHp; } };
     C = { kind, enemies, P, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
@@ -355,6 +384,7 @@
   }
 
   const alive = () => C.enemies.filter(e => e.hp > 0);
+  const eAtk = (e, m) => Math.round(m.a * e.dmgMul); // attaque de base d'un ennemi, mise à l'échelle
   function chooseIntent(e) { const m = ENEMIES[e.id].moves; e.intent = m[e.mi % m.length]; e.mi++; }
 
   function calcDmg(src, tgt, base) {
@@ -373,7 +403,9 @@
     let dmg = amount;
     const absorbed = Math.min(tgt.block, dmg);
     tgt.block -= absorbed; dmg -= absorbed;
+    const before = tgt.hp;
     tgt.hp = Math.max(0, tgt.hp - dmg);
+    run.stats[tgt.isPlayer ? 'taken' : 'dealt'] += before - tgt.hp;
     floaters.push({ uid: tgt.uid, text: dmg > 0 ? `-${dmg}` : 'Bloqué', cls: dmg > 0 ? 'dmg' : 'blk' });
     SFX.play(dmg > 0 ? 'hit' : 'block');
     if (dmg >= 15 && C) C.shake = true;
@@ -397,7 +429,7 @@
     draw(n) { drawCards(n); },
     energy(n) { C.energy += n; },
     heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); SFX.play('heal'); },
-    loseHp(n) { run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, cls: 'dmg' }); reviveCheck(); },
+    loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, cls: 'dmg' }); reviveCheck(); },
   };
 
   function drawCards(n) {
@@ -411,6 +443,7 @@
   function tickPoison(ent) {
     if (ent.st.poison > 0 && ent.hp > 0) {
       const p = ent.st.poison;
+      run.stats[ent.isPlayer ? 'taken' : 'dealt'] += Math.min(p, ent.hp);
       ent.hp = Math.max(0, ent.hp - p);
       floaters.push({ uid: ent.uid, text: `-${p} ☥`, cls: 'poi' });
       SFX.play('poison');
@@ -432,7 +465,7 @@
     C.energy = C.maxEnergy;
     drawCards(5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0));
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
-    const intro = C.turn === 1 && { boss: 'Apophis s\'éveille !', elite: 'Élite !' }[C.kind];
+    const intro = C.turn === 1 && { boss: `${ENEMIES[ACTS[run.act].boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
     renderCombat();
     banner(intro || 'Votre tour', intro ? 'red' : 'gold');
   }
@@ -445,6 +478,7 @@
     await flyCard(c, target);
     C.energy -= cost;
     C.hand = C.hand.filter(x => x.uid !== c.uid);
+    run.stats.cards++; run.stats.played[c.id] = (run.stats.played[c.id] || 0) + 1;
     curCard = c;
     d.play(G, cval(c), target);
     curCard = null;
@@ -489,9 +523,9 @@
     decay(C.P);
     renderCombat();
     banner('Tour ennemi', 'red');
-    await sleep(500);
+    await pause(500);
     for (const e of alive()) {
-      await sleep(380);
+      await pause(380);
       e.block = 0;
       tickPoison(e);
       if (e.hp <= 0) { renderCombat(); if (checkEnd()) { busy = false; return; } continue; }
@@ -499,7 +533,7 @@
       if (m.b) e.block += m.b;
       if (m.s) e.st.str = (e.st.str || 0) + m.s;
       if (m.heal) { e.hp = Math.min(e.maxHp, e.hp + m.heal); floaters.push({ uid: e.uid, text: `+${m.heal} PV`, cls: 'heal' }); }
-      if (m.a) for (let k = 0; k < (m.h || 1); k++) { damage(C.P, calcDmg(e, C.P, m.a), e); if (C.P.hp <= 0) break; }
+      if (m.a) for (let k = 0; k < (m.h || 1); k++) { damage(C.P, calcDmg(e, C.P, eAtk(e, m)), e); if (C.P.hp <= 0) break; }
       if (m.weak) G.apply(C.P, 'weak', m.weak);
       if (m.vuln) G.apply(C.P, 'vuln', m.vuln);
       if (m.poison) G.apply(C.P, 'poison', m.poison);
@@ -510,7 +544,7 @@
       if (checkEnd()) { busy = false; return; }
     }
     alive().forEach(chooseIntent);
-    await sleep(300);
+    await pause(300);
     busy = false;
     startTurn();
   }
@@ -526,7 +560,7 @@
   function intentInfo(e) {
     const m = e.intent, parts = [], words = [];
     if (m.a) {
-      const d = calcDmg(e, C.P, m.a), h = m.h || 1;
+      const d = calcDmg(e, C.P, eAtk(e, m)), h = m.h || 1;
       parts.push(`<span class="i-atk">⚔ ${d}${h > 1 ? '<small>×' + h + '</small>' : ''}</span>`);
       words.push(`attaquer pour <b>${d}</b> dégâts${h > 1 ? ` (${h} fois, total ${d * h})` : ''}`);
     }
@@ -559,7 +593,7 @@
     const bg = C.kind === 'boss' ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
     const playable = C.hand.some(c => ccost(c) <= C.energy);
     app.innerHTML = `${hud()}
-      <div class="screen combat ${C.kind}" style="--scene:url('assets/sprites/${bg}.png')">
+      <div class="screen combat ${C.kind} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
         <div class="arena">
           <div class="ent player" data-uid="p">
             <div class="intent-space"></div>
@@ -595,7 +629,7 @@
             </div>
           </div>
         </div>
-        ${C.sel ? `<div class="hint">Choisissez une cible pour <b>${esc(cname(C.sel))}</b> · clic droit ou Échap pour annuler</div>` : ''}
+        ${C.sel ? `<div class="hint">Choisissez une cible pour <b>${esc(cname(C.sel))}</b> · clic droit, Échap ou appui long pour annuler</div>` : ''}
       </div>`;
     bindHud();
     document.getElementById('btn-end').addEventListener('click', endTurn);
@@ -648,6 +682,18 @@
     } else playCard(c, null);
   }
   const cancelSel = () => { if (C?.sel) { C.sel = null; renderCombat(); } };
+  // Toucher : appui long (450 ms) = annuler la carte sélectionnée ; le clic qui suit le relâchement est ignoré
+  let pressT = 0, pressXY = null, swallow = false;
+  document.addEventListener('pointerdown', e => {
+    swallow = false;
+    if (e.pointerType !== 'touch' || !C?.sel || document.querySelector('.modal')) return; // jamais à travers une fenêtre (livre, ⚙, deck)
+    pressXY = [e.clientX, e.clientY];
+    clearTimeout(pressT);
+    pressT = setTimeout(() => { if (C?.sel && !busy && !C.over && !document.querySelector('.modal')) { swallow = true; hideTip(); cancelSel(); } }, 450);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(pressT); pressXY = null; }));
+  document.addEventListener('pointermove', e => { if (pressXY && Math.hypot(e.clientX - pressXY[0], e.clientY - pressXY[1]) > 12) clearTimeout(pressT); });
+  document.addEventListener('click', e => { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   // Raccourcis clavier en combat : 1-9 carte (ou cible si une carte est sélectionnée), E fin du tour, Échap annuler
   document.addEventListener('keydown', ev => {
@@ -677,17 +723,18 @@
   function winCombat() {
     const kind = C.kind;
     C = null;
-    if (kind === 'boss') return endRun(true);
+    if (kind === 'boss') return run.act < ACTS.length - 1 ? nextAct() : endRun(true);
     run.combats++;
     if (hasRelic('plume')) run.hp = Math.min(run.maxHp, run.hp + RELICS.plume.v);
     if (kind === 'elite') run.elites++;
     let gold = kind === 'elite' ? rnd(28, 38) : rnd(12, 20);
     if (hasRelic('scarab')) gold = Math.floor(gold * RELICS.scarab.v);
     if (hasRelic('bol')) gold += 12;
-    run.gold += gold;
+    gold = Math.floor(gold * ascParams(run.asc).goldMul);
+    run.gold += gold; run.stats.gold += gold;
     const relic = kind === 'elite' ? randomRelic() : null;
     if (relic) addRelic(relic);
-    const potion = Math.random() < (kind === 'elite' ? 0.6 : 0.4) ? givePotion() : null;
+    const potion = rng() < (kind === 'elite' ? 0.6 : 0.4) ? givePotion() : null;
     const choices = rollCards(3, kind === 'elite' ? 0.35 : 0.15);
     const loot = [`<div class="loot-item">● <b>+${gold} or</b></div>`];
     if (relic) loot.push(`<div class="loot-item">${spr('relic_' + relic, 'relic-ico')} <b>${esc(RELICS[relic].name)}</b><small>${esc(RELICS[relic].desc)}</small></div>`);
@@ -707,9 +754,23 @@
     bookTrigger('reward');
   }
 
+  // Boss d'acte vaincu : soin, relique, nouvelle carte de l'acte suivant (appelé une fois par boss)
+  function nextAct() {
+    const done = ACTS[run.act], heal = Math.min(Math.floor(run.maxHp * done.healAfter), run.maxHp - run.hp);
+    run.hp += heal;
+    const r = done.relicAfter ? randomRelic() : null;
+    run.act++; run.floor = -1; run.node = null; run.map = genMap();
+    if (r) addRelic(r);
+    const next = ACTS[run.act], boss = ENEMIES[next.boss].name;
+    message(`${ENEMIES[done.boss].name.split(',')[0]} est vaincu !`, `Les portes des Enfers s'ouvrent devant vous.${heal ? `<br>Vous récupérez <b>${heal} PV</b>.` : ''}
+      ${r ? `<br>Vous obtenez <b>${esc(RELICS[r].name)}</b> : ${esc(RELICS[r].desc)}` : ''}
+      <br><br>Acte ${run.act + 1} : <b>${esc(next.name)}</b>. Traversez ${next.floors} étages, puis affrontez <b>${esc(boss)}</b>.`,
+      showMap, spr('enemy_' + next.boss, 'big-relic'));
+  }
+
   // ---------------------------------------------------------------- Repos / boutique / événements
   function showRest() {
-    const heal = Math.min(Math.floor(run.maxHp * 0.3), run.maxHp - run.hp);
+    const heal = Math.min(Math.floor(run.maxHp * ascParams(run.asc).restHeal), run.maxHp - run.hp);
     app.innerHTML = `${hud()}<div class="screen rest">
       ${spr('scene_autel', 'scene')}
       <h2>Autel sacré</h2><p>Une flamme éternelle brûle devant les statues de dieux oubliés. Choisissez <b>une</b> action.</p>
@@ -778,9 +839,10 @@
     const api = {
       run,
       heal: n => { run.hp = Math.min(run.maxHp, run.hp + n); notes.push(`+${n} PV`); },
-      damage: n => { run.hp = Math.max(1, run.hp - n); },
-      gold: n => { run.gold += n; },
+      damage: n => { run.stats.taken += Math.max(0, Math.min(n, run.hp - 1)); run.hp = Math.max(1, run.hp - n); },
+      gold: n => { if (n > 0) n = Math.floor(n * ascParams(run.asc).goldMul); run.gold += n; if (n > 0) run.stats.gold += n; },
       note: t => notes.push(t),
+      chance: p => rng() < p, // hasard à graine (Défi du jour) : à préférer à Math.random dans les événements
       potion: () => { const p = givePotion(); if (p) notes.push(`Vous recevez : <b>${esc(POTIONS[p].name)}</b> — ${esc(POTIONS[p].desc)}`); },
       relic: () => { const r = randomRelic(); if (r) { addRelic(r); after = () => message('Relique obtenue', `<b>${esc(RELICS[r].name)}</b> : ${esc(RELICS[r].desc)}`, showMap, spr('relic_' + r, 'big-relic')); } },
       pickCard: rarity => { const ch = rollCards(3, rarity === 'rare' ? 1 : 0.15); after = () => cardChoice('Choisissez une carte', ch, showMap); },
@@ -856,7 +918,38 @@
     b.dataset.tip = meta.mute ? 'Son coupé : clic pour le remettre' : 'Couper le son';
     hideTip();
   });
-  const bindBookBtn = () => { document.getElementById('btn-book')?.addEventListener('click', () => openBook()); bindMute(); };
+  const bindBookBtn = () => {
+    document.getElementById('btn-book')?.addEventListener('click', () => openBook());
+    document.getElementById('btn-set')?.addEventListener('click', showSettings);
+    bindMute();
+  };
+  const setBtn = `<button class="btn small" id="btn-set" aria-label="Réglages" ${tipAttr('<b>Réglages</b><br>Vitesse du tour ennemi.')}>⚙</button>`;
+  // Panneau de réglages (modale) : Échap, clic à côté ou « Fermer » le referme
+  function showSettings() {
+    hideTip();
+    const m = document.createElement('div');
+    m.className = 'modal settings';
+    document.body.appendChild(m);
+    app.inert = true; // focus piégé dans le panneau
+    const close = () => { m.remove(); hideTip(); document.removeEventListener('keydown', onKey); app.inert = !!book; document.getElementById('btn-set')?.focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const render = () => {
+      m.innerHTML = `<div class="modal-box"><h2>⚙ Réglages</h2>
+        <h3>Vitesse du tour ennemi</h3>
+        <div class="row speeds">${Object.entries(SPEEDS).map(([k, [label]]) =>
+          `<button class="btn ${meta.speed === k ? 'on' : ''}" data-speed="${k}" aria-pressed="${meta.speed === k}">${label}</button>`).join('')}</div>
+        <p class="set-help">Rapide : les ennemis agissent deux fois plus vite. Instantanée : sans aucune pause.</p>
+        <button class="btn" id="set-close">Fermer</button></div>`;
+      m.querySelector(`[data-speed="${meta.speed}"]`).focus();
+    };
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-speed]');
+      if (b) { meta.speed = b.dataset.speed; saveMeta(); render(); }
+      else if (e.target === m || e.target.id === 'set-close') close();
+    });
+    document.addEventListener('keydown', onKey);
+    render();
+  }
   const muteBtn = () => `<button class="btn small" id="btn-mute" aria-pressed="${meta.mute}" aria-label="${meta.mute ? 'Activer le son' : 'Couper le son'}" ${tipAttr(meta.mute ? 'Son coupé : clic pour le remettre' : 'Couper le son')}>${meta.mute ? '🔇' : '🔊'}</button>`;
   const markSeen = id => { if (!meta.book.includes(id)) { meta.book.push(id); saveMeta(); } };
 
@@ -951,17 +1044,26 @@
   // ---------------------------------------------------------------- Fin de run & méta
   function endRun(won) {
     C = null;
-    const shards = (run.floor + 1) + run.elites * 2 + (won ? 10 : 0);
+    const floor = absFloor(), shards = Math.max(1, Math.floor(floor * SHARDS.perFloor) + run.elites * SHARDS.elite + (won ? SHARDS.win + run.asc * SHARDS.asc : 0));
     meta.shards += shards; meta.earned += shards;
     if (won) meta.wins++;
+    // Le Défi du jour (niveau 0 imposé) ne débloque pas d'Ascension
+    const newAsc = won && !run.daily && run.asc + 1 > meta.asc[run.char] && run.asc < ASCENSION.length ? run.asc + 1 : 0;
+    if (newAsc) meta.asc[run.char] = newAsc;
+    const best = meta.daily?.date === run.daily ? meta.daily : null;
+    const record = !!run.daily && (!best || (won && !best.won) || (won === best.won && floor > best.floor));
+    if (record) meta.daily = { date: run.daily, floor, won };
     saveMeta();
+    rng = Math.random;
     const newly = Object.keys(CHARACTERS).filter(k => meta.earned >= CHARACTERS[k].unlock && meta.earned - shards < CHARACTERS[k].unlock);
     app.innerHTML = `<div class="screen end ${won ? 'won' : 'lost'}">
-      ${won ? spr('enemy_apophis', 'scene dim') : spr('hero_' + run.char, 'scene dim')}
+      ${won ? spr('enemy_' + ACTS[run.act].boss, 'scene dim') : spr('hero_' + run.char, 'scene dim')}
       <h1>${won ? 'Le Chaos est vaincu !' : 'Votre écho s\'éteint...'}</h1>
-      <p>${won ? 'Apophis retourne aux ténèbres. Les dieux de tous les panthéons chantent votre nom.' : `Tombé à l'étage ${run.floor + 1} sur ${FLOORS + 1}.`}</p>
-      <div class="stats"><span>Ennemis vaincus <b>${run.kills}</b></span><span>Élites <b>${run.elites}</b></span><span>Cartes <b>${run.deck.length}</b></span></div>
+      <p>${won ? 'Yama rend son verdict : vous êtes libre. Les dieux de tous les panthéons chantent votre nom.' : `Tombé à l'étage ${Math.max(1, floor)} sur ${TOTAL_FLOORS}.`}</p>
+      ${run.daily ? `<p class="gain">Défi du jour ${esc(run.daily)}${record ? ' : nouveau record du jour !' : ''}</p>` : ''}
+      <div class="stats">${endStats().map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>
       <p class="gain">+${shards} Éclats divins ✧</p>
+      ${newAsc ? `<p class="unlock">Ascension ${newAsc} débloquée pour ce héros !</p>` : ''}
       ${newly.map(k => `<p class="unlock">Nouveau héros débloqué : <b>${esc(CHARACTERS[k].name)}</b> !</p>`).join('')}
       <button class="btn big" id="again">Retour au temple</button></div>`;
     run = null;
@@ -969,7 +1071,26 @@
     bookTrigger('end');
   }
 
+  // Statistiques de la partie (run.stats), affichées sur l'écran de fin
+  function endStats() {
+    const s = run.stats, sec = Math.round((Date.now() - s.start) / 1000);
+    const top = Object.entries(s.played).sort((a, b) => b[1] - a[1])[0];
+    return [['Étage atteint', `${Math.max(1, absFloor())} / ${TOTAL_FLOORS}`], ['Ascension', run.asc], ['Durée', `${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')} s`],
+      ['Dégâts infligés', s.dealt], ['Dégâts subis', s.taken], ['Cartes jouées', s.cards],
+      ['Carte la plus jouée', top ? `${CARDS[top[0]].name} (×${top[1]})` : '—'], ['Ennemis vaincus', run.kills], ['Élites', run.elites],
+      ['Or gagné', s.gold], ['Cartes dans le deck', run.deck.length]];
+  }
+
+  // Ascension : effets cumulés d'un niveau, lisibles
+  const ascList = n => ASCENSION.slice(0, n).map(a => `${a.lvl}. <b>${esc(a.name)}</b> : ${esc(a.desc)}`).join('<br>');
+  let ascSel = 0; // niveau choisi sur l'écran titre (borné par le maximum du héros au lancement)
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Héros du jour : rotation sur les 3 héros (même défi pour tous, permet d'essayer un héros encore verrouillé)
+  const dailyHero = () => { const ids = Object.keys(CHARACTERS), [y, m, d] = today().split('-').map(Number); return ids[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % ids.length]; };
   function showTitle() {
+    const maxAsc = Math.max(0, ...Object.keys(CHARACTERS).filter(unlocked).map(k => meta.asc[k])); // héros jouables seulement
+    ascSel = Math.min(ascSel, maxAsc);
+    const dh = dailyHero(), db = meta.daily?.date === today() ? meta.daily : null;
     app.innerHTML = `<div class="screen title">
       <h1 class="logo">Échos du Panthéon</h1>
       <p class="tag">Un deckbuilder rogue-like où s'affrontent les mythes du monde entier.</p>
@@ -980,30 +1101,51 @@
           ${spr('hero_' + id, 'portrait')}
           <b>${esc(ch.name)}</b><em>${esc(ch.origin)} · ♥ ${ch.hp} PV</em>
           <span>${ok ? esc(ch.blurb) : `🔒 Gagnez ${ch.unlock} Éclats divins au total pour le débloquer<br>(${meta.earned} / ${ch.unlock})`}</span>
+          ${ok && maxAsc ? `<small class="asc-max">Ascension max : ${meta.asc[id]}${ascSel > meta.asc[id] ? ` · jouera au niveau ${meta.asc[id]}` : ''}</small>` : ''}
         </button>`;
       }).join('')}</div>
+      ${maxAsc ? `<div class="asc-pick">
+        <button class="btn small" id="asc-minus" aria-label="Baisser l'Ascension" ${ascSel ? '' : 'disabled'}>−</button>
+        <div class="asc-info"><b>Ascension ${ascSel}</b> ${ascSel ? `: ${esc(ASCENSION[ascSel - 1].name)}` : ': partie normale'}
+          ${ascSel ? `<small>${ascList(ascSel)}</small><small>Héros concernés : ${Object.keys(CHARACTERS).filter(k => unlocked(k) && meta.asc[k] >= ascSel).map(k => esc(CHARACTERS[k].name)).join(', ') || 'aucun'}</small>` : '<small>Niveaux de difficulté cumulés, débloqués héros par héros en battant Yama.</small>'}</div>
+        <button class="btn small" id="asc-plus" aria-label="Monter l'Ascension" ${ascSel < maxAsc ? '' : 'disabled'}>+</button>
+      </div>` : ''}
+      <div class="daily">
+        <button class="btn" id="btn-daily" ${tipAttr('La même partie pour tout le monde aujourd\'hui : même carte, mêmes récompenses. Sans Bénédictions, sans Ascension.')}>☀ Défi du jour</button>
+        <span>Héros du jour : <b>${esc(CHARACTERS[dh].name)}</b>${db ? ` · Record : ${db.won ? 'victoire' : `étage ${db.floor} / ${TOTAL_FLOORS}`}` : ''}</span>
+      </div>
       <div class="meta-bar">
         <span ${tipAttr('Gagnés à chaque partie selon votre progression. Débloquent des héros et achètent des Bénédictions.')}>✧ ${meta.shards} Éclats divins</span>
         <button class="btn small" id="btn-bless">Bénédictions</button>
         <button class="btn small" id="btn-rules">Comment jouer</button>
-        ${bookBtn}${muteBtn()}
+        ${bookBtn}${setBtn}${muteBtn()}
       </div>
     </div>`;
     bindBookBtn();
-    app.querySelectorAll('.char:not(.locked)').forEach(b => b.addEventListener('click', () => { hideTip(); newRun(b.dataset.id); }));
+    app.querySelectorAll('.char:not(.locked)').forEach(b => b.addEventListener('click', () => {
+      hideTip();
+      const lvl = Math.min(ascSel, meta.asc[b.dataset.id]);
+      if (lvl < ascSel) toast(`Ce héros n'a débloqué que l'Ascension ${lvl}.`);
+      newRun(b.dataset.id, lvl);
+    }));
+    const stepAsc = (d, id) => { ascSel = Math.max(0, Math.min(maxAsc, ascSel + d)); showTitle(); const b = document.getElementById(id); (b.disabled ? document.querySelector('.asc-pick .btn:not(:disabled)') : b)?.focus(); };
+    document.getElementById('asc-minus')?.addEventListener('click', () => stepAsc(-1, 'asc-minus'));
+    document.getElementById('asc-plus')?.addEventListener('click', () => stepAsc(1, 'asc-plus'));
+    document.getElementById('btn-daily').addEventListener('click', () => { hideTip(); newRun(dh, 0, today()); });
     document.getElementById('btn-bless').addEventListener('click', showBlessings);
     document.getElementById('btn-rules').addEventListener('click', showRules);
   }
 
   function showRules() {
     message('Comment jouer', `
-      <b>But</b> : traverser 8 étages et vaincre Apophis, le Serpent du Chaos.<br><br>
+      <b>But</b> : traverser 8 étages et vaincre Apophis, le Serpent du Chaos, puis 6 étages des Enfers jusqu'à Yama.<br><br>
       <b>Carte</b> : choisissez votre chemin entre combats, élites (relique garantie), autels, marchands et rencontres.<br><br>
       <b>Combat</b> : chaque tour, vous piochez 5 cartes et avez 3 <b class="kw k-energy">énergie</b>.
       Les ennemis affichent leur <b>prochaine action</b> : anticipez !
       L'<b class="kw k-block">armure</b> absorbe les dégâts mais disparaît au tour suivant.<br><br>
       <b>Entre les combats</b> : ajoutez des cartes, améliorez-les, trouvez reliques et potions.<br><br>
-      <b>Raccourcis</b> : 1-9 jouer une carte · E fin du tour · Échap annuler.`, showTitle);
+      <b>Raccourcis</b> : 1-9 jouer une carte · E fin du tour · Échap, clic droit ou appui long annuler.<br><br>
+      <b>Réglages ⚙</b> : accélérez le tour ennemi (Rapide ou Instantanée).`, showTitle);
   }
 
   function showBlessings() {
@@ -1027,6 +1169,9 @@
     window.__edp = {
       fast: false, // true : pas de vol de carte (bots de test plus rapides)
       get busy() { return busy; }, get C() { return C; }, get run() { return run; },
+      // Saute à l'acte 2 (carte neuve) ; yama() lance le boss final
+      act2() { if (!run) newRun('hoplite'); run.act = 1; run.floor = -1; run.node = null; run.map = genMap(); showMap(); },
+      yama(handSize = 5) { this.act2(); run.floor = ACTS[1].floors; this.debugCombat(['yama'], handSize); },
       debugCombat(ids, handSize = 5, kind) {
         if (!run) newRun('hoplite');
         startCombat(ids, kind || (ids.some(id => ENEMIES[id].boss) ? 'boss' : ids.some(id => ENEMIES[id].elite) ? 'elite' : 'combat'));
@@ -1036,6 +1181,7 @@
       screen(name, arg) {
         if (!run) newRun('hoplite');
         if (name === 'reward') { C = { kind: 'elite' }; return winCombat(); }
+        if (name === 'bossWin') { C = { kind: 'boss' }; return winCombat(); }
         ({ map: showMap, shop: showShop, rest: showRest, event: () => showEvent(EVENTS.find(e => e.id === arg) || EVENTS[0]) })[name]();
       },
     };

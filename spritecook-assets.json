@@ -153,5 +153,9 @@
   "label": "sheet_cards_E",
   "asset_id": "7cc641d5-3694-4cfd-948a-bb181189f559",
   "note": "planche d\u00e9coup\u00e9e en sprites individuels"
- }
+ },
+ {"label": "enemy_ombre", "asset_id": "90f1d5ac-a5e4-453a-b325-6a2c94b7c4e4", "sha12": "8d5324131a46"},
+ {"label": "enemy_oni", "asset_id": "54d13b74-3064-4d40-b9b3-c814898dbd55", "sha12": "a1b75c4db863"},
+ {"label": "enemy_cerbere", "asset_id": "9764bd63-e547-4f5f-8a60-302c11dc11d4", "sha12": "80948996afb7"},
+ {"label": "enemy_yama", "asset_id": "aca1c7fe-1b9b-4741-a737-993fa366ffbc", "sha12": "3a92cc0dc0e5"}
 ]

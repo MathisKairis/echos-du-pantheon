@@ -91,6 +91,12 @@ b.gold { color: var(--gold); }
 .char span { font-size: 15px; line-height: 1.35; }
 .char.locked { cursor: not-allowed; } .char.locked .portrait { filter: brightness(0) drop-shadow(0 0 2px #777); }
 .char.locked span { color: var(--dim); }
+.asc-pick { display: flex; align-items: center; gap: 10px; max-width: min(640px, 100%); }
+.asc-pick .btn { min-width: 44px; font-size: 20px; }
+.asc-info { flex: 1; text-align: center; color: var(--gold); }
+.asc-info small { display: block; color: var(--dim); font-size: 13px; text-align: left; margin-top: 4px; }
+.asc-max { color: var(--gold); font-size: 13px; }
+.daily { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; color: var(--dim); }
 .meta-bar { display: flex; gap: 12px; align-items: center; color: var(--gold); flex-wrap: wrap; justify-content: center; }
 
 /* ---------- Carte du monde */
@@ -229,13 +235,22 @@ b.gold { color: var(--gold); }
 .ware.sold { visibility: hidden; }
 .unlock { color: var(--green); font-size: 20px; }
 .end.won h1 { color: var(--gold); } .end.lost h1 { color: var(--red); }
-.stats { display: flex; gap: 20px; color: var(--dim); } .stats b { color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 6px 28px; color: var(--dim); width: min(620px, 100%); }
+.stats span { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #ffffff14; padding: 2px 0; text-align: left; }
+.stats b { color: var(--ink); text-align: right; }
 .gain { color: var(--gold); font-size: 20px; }
 .bl { text-align: center; } .bl em { color: var(--gold); font-style: normal; } .bl .lvl { color: var(--dim); font-size: 14px; }
 
 .modal { position: fixed; inset: 0; background: #000d; display: grid; place-items: center; z-index: 20; }
 .modal-box { background: var(--panel); border: 3px solid #5b4868; border-radius: 12px; padding: 18px; width: min(1000px, 94vw); max-height: 90vh; overflow: auto; text-align: center; }
 .choices.grid { gap: 16px; }
+.settings .modal-box { width: min(460px, 94vw); }
+.speeds { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.speeds .btn.on { border-color: var(--gold); color: var(--gold); }
+.set-help { color: var(--dim); font-size: 14px; }
+/* Vitesse du tour ennemi : l'élan des ennemis suit le réglage */
+.spd-rapide .foe.lunge .unit { animation-duration: .18s; }
+.spd-instant .foe.lunge .unit { animation: none; }
 
 /* ---------- Livre tutoriel (Grimoire) : double page parchemin */
 .modal.book { z-index: 55; padding: 10px; }
@@ -314,7 +329,7 @@ b.gold { color: var(--gold); }
 .hand .card.deal { animation: deal .28s ease-out backwards; }
 @keyframes deal { from { opacity: 0; transform: translate(-60px, 50px) rotate(-12deg) scale(.7); } }
 @media (prefers-reduced-motion: reduce) {
-  #app.shake, .hand .card.deal, .screen.enter, .foe.dying, .ent.foe.dying .unit { animation: none; }
+  #app.shake, .hand .card.deal, .screen.enter, .foe.dying, .ent.foe.dying .unit, .foe.lunge .unit { animation: none; }
   .foe.dying { opacity: 0; }
   .bar .trail { transition: none; }
 }

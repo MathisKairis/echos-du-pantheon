@@ -6,7 +6,7 @@
  */
 const BOOK = [
   { id: 'quete', title: 'Ta quête', art: ['enemy_apophis'], trigger: 'map',
-    html: "Tu dois traverser <b>8 étages</b> du Panthéon, puis vaincre <b>Apophis</b>, le Serpent du Chaos, au 9e.<br>Si tes PV tombent à 0, la partie s'arrête : tu recommences, mais tu gardes des Éclats divins." },
+    html: "Tu dois traverser <b>8 étages</b> du Panthéon, puis vaincre <b>Apophis</b>, le Serpent du Chaos, au 9e. Mais ce n'est pas fini : les portes des Enfers s'ouvrent ensuite sur <b>6 étages de plus</b>, jusqu'à <b>Yama</b>, Roi des Enfers.<br>Si tes PV tombent à 0, la partie s'arrête : tu recommences, mais tu gardes des Éclats divins." },
   { id: 'chemin', title: 'Le chemin', art: ['scene_autel', 'npc_marchand', 'scene_tresor'], trigger: 'map',
     html: "Choisis ta route vers le haut : tu ne peux aller que vers les cases <b>reliées</b> à la tienne.<br>⚔ Combat, ☠ Élite (plus dur, relique garantie), 🔥 Autel (repos), ⚖ Marchand, ? Oracle, ◈ Trésor, ♛ Boss." },
   { id: 'cartes', title: 'Jouer des cartes', art: ['card_frappe'], trigger: 'combat',
