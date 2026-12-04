@@ -29,26 +29,29 @@ Le **Grimoire** (bouton en haut de l'écran) explique chaque notion au moment o�
 
 ## Contenu
 
-### 3 héros
+### 4 héros
 
 | Héros | Origine | PV | Style de jeu | Déblocage |
 |---|---|---|---|---|
 | **Hoplite d'Athéna** | Grèce | 90 | Armure épaisse, Force et coups dévastateurs | Dès le départ |
-| **Prêtresse d'Anubis** | Égypte | 70 | Malédictions qui rongent les ennemis tour après tour | 8 Éclats divins |
-| **Moine du Lotus** | Himalaya | 72 | Accumule la Sérénité (armure automatique) et l'énergie | 18 Éclats divins |
+| **Prêtresse d'Anubis** | Égypte | 74 | Malédictions qui rongent les ennemis tour après tour | 8 Éclats divins |
+| **Moine du Lotus** | Himalaya | 78 | Accumule la Sérénité (armure automatique) et l'énergie | 18 Éclats divins |
+| **Samouraï du Soleil levant** | Japon | 84 | Ses coups grandissent avec le nombre de cartes gardées en main | 30 Éclats divins |
 
 ### 2 actes, 16 étages
 
-| Acte | Étages | Boss |
+Le gardien de chaque acte est tiré au hasard à chaque partie.
+
+| Acte | Étages | Boss possibles |
 |---|---|---|
-| **I. Les sables des dieux** | 8 étages + boss | Apophis, Serpent du Chaos |
-| **II. Le monde des morts** | 6 étages + boss | Yama, Roi des Enfers |
+| **I. Les sables des dieux** | 8 étages + boss | Apophis, Serpent du Chaos · Hydre de Lerne |
+| **II. Le monde des morts** | 6 étages + boss | Yama, Roi des Enfers · Spectre de Naraka |
 
 ### En chiffres
 
-- **50 cartes** (15 Hoplite, 16 Prêtresse, 17 Moine, 2 communes), toutes améliorables à l'autel
-- **22 ennemis** : 14 ennemis normaux, 6 élites et 2 boss
-- **18 reliques**, **5 potions**, **8 événements**
+- **65 cartes** (15 Hoplite, 16 Prêtresse, 17 Moine, 15 Samouraï, 2 communes), toutes améliorables à l'autel
+- **24 ennemis** : 14 ennemis normaux, 6 élites et 4 boss
+- **19 reliques**, **5 potions**, **8 événements**
 - **11 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
 
 <details>
@@ -59,7 +62,7 @@ Le **Grimoire** (bouton en haut de l'écran) explique chaque notion au moment o�
 | Acte I | Harpie, Scarabée géant, Preta affamé, Momie, Satyre, Méduse, Tengu, Chacal des sables, Cobra royal, Lion de Némée |
 | Acte II | Ombre errante, Oni de Naraka, Cerbère, Gashadokuro (et des revenants de l'acte I) |
 | Élites | Cyclope, Sphinx, Asura aux six bras, Ammit la Dévoreuse, Minotaure, Gardien des chaudrons (acte II seulement) |
-| Boss | Apophis, Serpent du Chaos · Yama, Roi des Enfers |
+| Boss | Acte I : Apophis, Serpent du Chaos ou Hydre de Lerne · Acte II : Yama, Roi des Enfers ou Spectre de Naraka |
 
 </details>
 
@@ -162,6 +165,7 @@ npm run test:long   # 10 parties complètes jusqu'au boss final, environ 15 minu
 | `rejouabilite.js` | Montée en puissance, Ascension, acte II, Défi du jour, anciennes sauvegardes |
 | `main.js` | Cartes gardées en main d'un tour à l'autre |
 | `combos.js` | Cartes combo (Réserve de guerre, Contagion, Patience, Dernier souffle) |
+| `boss.js` | Boss tiré au hasard par acte, stable pendant l'acte et identique pour un même Défi du jour |
 
 Pour déboguer, ajoutez `#debug` à l'adresse du jeu. L'objet `window.__edp` est alors exposé dans la console : `debugCombat(['cyclope'])`, `act2()`, `yama()`…
 

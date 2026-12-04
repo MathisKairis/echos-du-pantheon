@@ -6,7 +6,7 @@
  */
 const BOOK = [
   { id: 'quete', title: 'Ta quête', art: ['enemy_apophis'], trigger: 'map',
-    html: "Tu dois traverser <b>8 étages</b> du Panthéon, puis vaincre <b>Apophis</b>, le Serpent du Chaos, au 9e. Mais ce n'est pas fini : les portes des Enfers s'ouvrent ensuite sur <b>6 étages de plus</b>, jusqu'à <b>Yama</b>, Roi des Enfers.<br>Si tes PV tombent à 0, la partie s'arrête : tu recommences, mais tu gardes des Éclats divins." },
+    html: "Tu dois traverser <b>8 étages</b> du Panthéon, puis vaincre le <b>gardien du Panthéon</b> au 9e (<b>Apophis</b>, le Serpent du Chaos, ou l'<b>Hydre de Lerne</b> : il est tiré au hasard à chaque partie). Mais ce n'est pas fini : les portes des Enfers s'ouvrent ensuite sur <b>6 étages de plus</b>, jusqu'au gardien des Enfers : <b>Yama</b>, Roi des Enfers, ou le <b>Spectre de Naraka</b>.<br>Si tes PV tombent à 0, la partie s'arrête : tu recommences, mais tu gardes des Éclats divins." },
   { id: 'chemin', title: 'Le chemin', art: ['scene_autel', 'npc_marchand', 'scene_tresor'], trigger: 'map',
     html: "Choisis ta route vers le haut : tu ne peux aller que vers les cases <b>reliées</b> à la tienne.<br>⚔ Combat, ☠ Élite (plus dur, relique garantie), 🔥 Autel (repos), ⚖ Marchand, ? Oracle, ◈ Trésor, ♛ Boss." },
   { id: 'cartes', title: 'Jouer des cartes', art: ['card_frappe'], trigger: 'combat',
@@ -28,5 +28,5 @@ const BOOK = [
   { id: 'tresors', title: 'Reliques et potions', art: ['relic_ankh', 'potion_nectar'], trigger: 'loot',
     html: "Une <b>relique</b> te donne un bonus passif permanent pour toute la partie (icônes en haut à droite).<br>Une <b>potion</b> s'utilise une seule fois : tu en portes <b>3</b> (plus avec certaines reliques), clique dessus dans la barre du haut.<br>Le Nectar peut même servir hors combat." },
   { id: 'eclats', title: 'Mort et Éclats divins', art: ['hero_hoplite', 'relic_horus'], trigger: 'end',
-    html: "Mourir n'est pas la fin : tu gagnes des <b>Éclats divins</b> selon ta progression (étages atteints, +2 par élite vaincu, +10 si tu gagnes).<br>Dépense-les sur l'écran titre pour acheter des <b>Bénédictions</b> et débloquer des héros : la Prêtresse dès <b>8 Éclats gagnés au total</b>, puis le Moine dès <b>18</b>. Les dépenser ne change pas ce total." }
+    html: "Mourir n'est pas la fin : tu gagnes des <b>Éclats divins</b> selon ta progression (étages atteints, +2 par élite vaincu, +10 si tu gagnes).<br>Dépense-les sur l'écran titre pour acheter des <b>Bénédictions</b> et débloquer des héros : la Prêtresse dès <b>8 Éclats gagnés au total</b>, puis le Moine dès <b>18</b> et le Samouraï dès <b>30</b>. Les dépenser ne change pas ce total." }
 ];

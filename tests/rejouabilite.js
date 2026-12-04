@@ -48,7 +48,8 @@ async function open(extra = {}, raw = false) {
     const healed = 10 + Math.floor(before.max * 0.5), want = { pomme: healed + 10, ambroisie: after.max }[after.got] ?? healed;
     check(after.hp === want, `(2) soin de fin d'acte : ${after.hp} PV (attendu ${want}, relique ${after.got})`);
     check(after.relics === before.relics + 1, '(2) relique de fin d\'acte absente');
-    check((await p.textContent('.msg')).includes('Yama'), '(2) message de transition sans Yama');
+    const nextBoss = await p.evaluate(() => ENEMIES[__edp.run.boss].name);
+    check((await p.textContent('.msg')).includes(nextBoss), '(2) message de transition sans le boss de l\'acte 2');
     await p.click('#ok');
     check(/Étage\s*9\s*\/\s*16/.test(await p.textContent('.hud-c')), '(2) HUD : ' + await p.textContent('.hud-c'));
     check(await p.evaluate(() => __edp.run.relics.length) === before.relics + 1 && await p.evaluate(() => __edp.run.act) === 1, '(2) transition rejouée');
@@ -60,10 +61,11 @@ async function open(extra = {}, raw = false) {
   {
     const g = await open(), p = g.page;
     await p.evaluate(() => { __edp.yama(10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; });
-    check(await p.evaluate(() => __edp.C.enemies[0].id === 'yama' && __edp.C.kind === 'boss'), '(3) Yama non lancé');
+    const boss = await p.evaluate(() => __edp.C.kind === 'boss' && ENEMIES[__edp.C.enemies[0].id].boss && ENEMIES[__edp.C.enemies[0].id].name.split(',')[0]);
+    check(!!boss, '(3) boss final non lancé');
     await p.evaluate(() => document.querySelector('.hand .card[data-uid="' + __edp.C.hand.find(c => c.id === 'frappe').uid + '"]').click());
     await p.waitForSelector('.end.won', { timeout: 3000 });
-    check((await p.textContent('.end')).includes('Yama rend son verdict'), '(3) texte de victoire sur Yama absent');
+    check((await p.textContent('.end')).includes(boss + ', le gardien du dernier acte, est tombé'), '(3) texte de victoire sur le boss final absent');
     const m = await meta(p);
     check(m.asc.hoplite === 1 && m.wins === 1, `(3) méta après victoire : ${JSON.stringify({ asc: m.asc, wins: m.wins })}`);
     await p.click('#again');
@@ -123,7 +125,8 @@ async function open(extra = {}, raw = false) {
     const g = await open(), p = g.page;
     await p.click('#btn-daily');
     const hero = await p.evaluate(() => { __edp.fast = true; __edp.yama(10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; return __edp.run.char; });
-    await p.evaluate(() => document.querySelector('.hand .card[data-uid="' + __edp.C.hand.find(c => c.id === 'frappe').uid + '"]').click());
+    // Héros du jour quelconque : 1re attaque ciblée de la main (tous les decks n'ont pas « frappe »)
+    await p.evaluate(() => document.querySelector('.hand .card[data-uid="' + __edp.C.hand.find(c => CARDS[c.id].type === 'attaque' && CARDS[c.id].target === 'enemy').uid + '"]').click());
     await p.waitForSelector('.screen.end.won', { timeout: 3000 });
     const m = await meta(p);
     check(m.wins === 1 && m.shards > 0 && m.asc[hero] === 0, `(4c) défi gagné : ${JSON.stringify({ wins: m.wins, shards: m.shards, asc: m.asc })}`);
@@ -150,5 +153,5 @@ async function open(extra = {}, raw = false) {
   }
 
   if (fails.length) { console.log('ÉCHEC rejouabilite :\n- ' + fails.join('\n- ')); process.exit(1); }
-  console.log('OK rejouabilite : scaling + Ascension, acte 2 et Yama, Défi du jour à graine, vieilles sauvegardes');
+  console.log('OK rejouabilite : scaling + Ascension, acte 2 et boss final, Défi du jour à graine, vieilles sauvegardes');
 })();

@@ -277,6 +277,11 @@ b.gold { color: var(--gold); }
   .book-box { background: #f3e6c8; padding: 14px; }
   .book-spread { grid-template-columns: 1fr; gap: 12px; }
   .book-text { font-size: 16px; }
+  /* Sélection des héros sur 2 colonnes : 4 héros sans long défilement */
+  .chars { gap: 10px; }
+  .char { width: calc(50% - 5px); padding: 10px 6px; gap: 6px; }
+  .char .portrait { width: 88px; height: 88px; }
+  .char b { font-size: 15px; } .char em, .char span { font-size: 13px; }
 }
 
 /* Téléphone / petite largeur : HUD sur 2 lignes, main pleine largeur au-dessus des commandes */

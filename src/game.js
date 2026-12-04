@@ -226,6 +226,9 @@
         }
       });
     }
+    // Boss de l'acte tiré avec la carte (graine du Défi du jour) ; ACTS[i].boss : id ou tableau d'ids
+    const b = ACTS[run.act].boss;
+    run.boss = Array.isArray(b) ? pick(b) : b;
     return floors;
   }
   function nodeType(f) {
@@ -244,7 +247,7 @@
     shop:   { icon: '⚖', label: 'Marchand', desc: 'Acheter cartes, reliques, potions ; retirer une carte.' },
     event:  { icon: '?', label: 'Oracle', desc: 'Une rencontre mystérieuse avec des choix.' },
     tresor: { icon: '◈', label: 'Trésor', desc: 'Une relique gratuite.' },
-    boss:   { icon: '♛', label: 'Boss', desc: 'Le gardien de l\'acte : Apophis, puis Yama aux Enfers.' },
+    boss:   { icon: '♛', label: 'Boss', desc: 'Le gardien de l\'acte, tiré au hasard à chaque partie.' },
   };
 
   // ---------------------------------------------------------------- HUD
@@ -306,7 +309,7 @@
         const can = f === run.floor + 1 && reachable.includes(i);
         const cls = [`t-${n.type}`, can && 'can', n.visited && 'done', run.node === n && 'cur', !can && !n.visited && 'far'].filter(Boolean).join(' ');
         return `<button class="mnode ${cls}" style="left:${(i + 1) / (floor.length + 1) * 100}%" data-f="${f}" data-i="${i}" ${can ? '' : 'disabled'}
-          ${tipAttr(`<b>${NODE[n.type].label}</b><br>${NODE[n.type].desc}`)}>${NODE[n.type].icon}</button>`;
+          ${tipAttr(`<b>${NODE[n.type].label}</b><br>${n.type === 'boss' ? `Le gardien de l'acte : <b>${esc(ENEMIES[run.boss].name)}</b>.` : NODE[n.type].desc}`)}>${NODE[n.type].icon}</button>`;
       }).join('');
       return `<div class="mrow" style="bottom:${yOf(f)}%">${nodes}</div>`;
     }).join('');
@@ -338,7 +341,7 @@
     switch (n.type) {
       case 'combat': return startCombat(pick(run.floor < ACTS[run.act].easyUntil ? ACTS[run.act].easy : ACTS[run.act].hard), 'combat');
       case 'elite': return startCombat(pick(ACTS[run.act].elite), 'elite');
-      case 'boss': return startCombat([ACTS[run.act].boss], 'boss');
+      case 'boss': return startCombat([run.boss], 'boss');
       case 'repos': return showRest();
       case 'shop': return showShop();
       case 'event': return showEvent(pick(EVENTS));
@@ -468,7 +471,7 @@
     // Les cartes non jouées restent en main : on complète jusqu'à 5 (+2 au 1er tour avec Horus)
     drawCards(Math.max(0, 5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0) - C.hand.length));
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
-    const intro = C.turn === 1 && { boss: `${ENEMIES[ACTS[run.act].boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
+    const intro = C.turn === 1 && { boss: `${ENEMIES[run.boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
     renderCombat();
     banner(intro || 'Votre tour', intro ? 'red' : 'gold');
   }
@@ -758,16 +761,16 @@
 
   // Boss d'acte vaincu : soin, relique, nouvelle carte de l'acte suivant (appelé une fois par boss)
   function nextAct() {
-    const done = ACTS[run.act], heal = Math.min(Math.floor(run.maxHp * done.healAfter), run.maxHp - run.hp);
+    const done = ACTS[run.act], beaten = run.boss, heal = Math.min(Math.floor(run.maxHp * done.healAfter), run.maxHp - run.hp);
     run.hp += heal;
     const r = done.relicAfter ? randomRelic() : null;
     run.act++; run.floor = -1; run.node = null; run.map = genMap();
     if (r) addRelic(r);
-    const next = ACTS[run.act], boss = ENEMIES[next.boss].name;
-    message(`${ENEMIES[done.boss].name.split(',')[0]} est vaincu !`, `Les portes des Enfers s'ouvrent devant vous.${heal ? `<br>Vous récupérez <b>${heal} PV</b>.` : ''}
+    const next = ACTS[run.act], boss = ENEMIES[run.boss].name;
+    message(`${ENEMIES[beaten].name.split(',')[0]} est vaincu !`, `Les portes des Enfers s'ouvrent devant vous.${heal ? `<br>Vous récupérez <b>${heal} PV</b>.` : ''}
       ${r ? `<br>Vous obtenez <b>${esc(RELICS[r].name)}</b> : ${esc(RELICS[r].desc)}` : ''}
       <br><br>Acte ${run.act + 1} : <b>${esc(next.name)}</b>. Traversez ${next.floors} étages, puis affrontez <b>${esc(boss)}</b>.`,
-      showMap, spr('enemy_' + next.boss, 'big-relic'));
+      showMap, spr('enemy_' + run.boss, 'big-relic'));
   }
 
   // ---------------------------------------------------------------- Repos / boutique / événements
@@ -1059,9 +1062,9 @@
     rng = Math.random;
     const newly = Object.keys(CHARACTERS).filter(k => meta.earned >= CHARACTERS[k].unlock && meta.earned - shards < CHARACTERS[k].unlock);
     app.innerHTML = `<div class="screen end ${won ? 'won' : 'lost'}">
-      ${won ? spr('enemy_' + ACTS[run.act].boss, 'scene dim') : spr('hero_' + run.char, 'scene dim')}
-      <h1>${won ? 'Le Chaos est vaincu !' : 'Votre écho s\'éteint...'}</h1>
-      <p>${won ? 'Yama rend son verdict : vous êtes libre. Les dieux de tous les panthéons chantent votre nom.' : `Tombé à l'étage ${Math.max(1, floor)} sur ${TOTAL_FLOORS}.`}</p>
+      ${won ? spr('enemy_' + run.boss, 'scene dim') : spr('hero_' + run.char, 'scene dim')}
+      <h1>${won ? 'Les gardiens sont tombés !' : 'Votre écho s\'éteint...'}</h1>
+      <p>${won ? `${esc(ENEMIES[run.boss].name.split(',')[0])}, le gardien du dernier acte, est tombé : vous êtes libre. Les dieux de tous les panthéons chantent votre nom.` : `Tombé à l'étage ${Math.max(1, floor)} sur ${TOTAL_FLOORS}.`}</p>
       ${run.daily ? `<p class="gain">Défi du jour ${esc(run.daily)}${record ? ' : nouveau record du jour !' : ''}</p>` : ''}
       <div class="stats">${endStats().map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>
       <p class="gain">+${shards} Éclats divins ✧</p>
@@ -1109,7 +1112,7 @@
       ${maxAsc ? `<div class="asc-pick">
         <button class="btn small" id="asc-minus" aria-label="Baisser l'Ascension" ${ascSel ? '' : 'disabled'}>−</button>
         <div class="asc-info"><b>Ascension ${ascSel}</b> ${ascSel ? `: ${esc(ASCENSION[ascSel - 1].name)}` : ': partie normale'}
-          ${ascSel ? `<small>${ascList(ascSel)}</small><small>Héros concernés : ${Object.keys(CHARACTERS).filter(k => unlocked(k) && meta.asc[k] >= ascSel).map(k => esc(CHARACTERS[k].name)).join(', ') || 'aucun'}</small>` : '<small>Niveaux de difficulté cumulés, débloqués héros par héros en battant Yama.</small>'}</div>
+          ${ascSel ? `<small>${ascList(ascSel)}</small><small>Héros concernés : ${Object.keys(CHARACTERS).filter(k => unlocked(k) && meta.asc[k] >= ascSel).map(k => esc(CHARACTERS[k].name)).join(', ') || 'aucun'}</small>` : '<small>Niveaux de difficulté cumulés, débloqués héros par héros en battant le gardien de l\'acte II.</small>'}</div>
         <button class="btn small" id="asc-plus" aria-label="Monter l'Ascension" ${ascSel < maxAsc ? '' : 'disabled'}>+</button>
       </div>` : ''}
       <div class="daily">
@@ -1140,7 +1143,7 @@
 
   function showRules() {
     message('Comment jouer', `
-      <b>But</b> : traverser 8 étages et vaincre Apophis, le Serpent du Chaos, puis 6 étages des Enfers jusqu'à Yama.<br><br>
+      <b>But</b> : traverser 8 étages et vaincre le gardien de l'acte I, puis 6 étages des Enfers jusqu'au gardien de l'acte II (le boss final).<br><br>
       <b>Carte</b> : choisissez votre chemin entre combats, élites (relique garantie), autels, marchands et rencontres.<br><br>
       <b>Combat</b> : vos cartes non jouées restent en main et, chaque tour, vous complétez votre main jusqu'à 5 cartes. Vous avez 3 <b class="kw k-energy">énergie</b>.
       Les ennemis affichent leur <b>prochaine action</b> : anticipez !
@@ -1173,7 +1176,7 @@
       get busy() { return busy; }, get C() { return C; }, get run() { return run; },
       // Saute à l'acte 2 (carte neuve) ; yama() lance le boss final
       act2() { if (!run) newRun('hoplite'); run.act = 1; run.floor = -1; run.node = null; run.map = genMap(); showMap(); },
-      yama(handSize = 5) { this.act2(); run.floor = ACTS[1].floors; this.debugCombat(['yama'], handSize); },
+      yama(handSize = 5) { this.act2(); run.floor = ACTS[1].floors; this.debugCombat([run.boss], handSize); },
       debugCombat(ids, handSize = 5, kind) {
         if (!run) newRun('hoplite');
         startCombat(ids, kind || (ids.some(id => ENEMIES[id].boss) ? 'boss' : ids.some(id => ENEMIES[id].elite) ? 'elite' : 'combat'));

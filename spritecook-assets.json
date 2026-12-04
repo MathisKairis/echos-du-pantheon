@@ -82,12 +82,12 @@
  {
   "label": "sheet_relics_1",
   "asset_id": "36ed7f7a-85fe-42cd-8bd1-a07000b64948",
-  "note": "d\u00e9coup\u00e9e en relic_ankh..relic_trident"
+  "note": "découpée en relic_ankh..relic_trident"
  },
  {
   "label": "sheet_relics_2",
   "asset_id": "8a7b7d10-b8eb-4510-9e82-c30bbf05374d",
-  "note": "d\u00e9coup\u00e9e en relic_egide..relic_ambroisie"
+  "note": "découpée en relic_egide..relic_ambroisie"
  },
  {
   "label": "npc_marchand",
@@ -102,27 +102,27 @@
  {
   "label": "sheet_events",
   "asset_id": "9797a608-25ab-4bc4-bb52-3af561594fa7",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "sheet_cards_A",
   "asset_id": "5efe13a7-2f03-4c39-a66c-963cf8ebf099",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "sheet_cards_B",
   "asset_id": "51fed7de-f86f-49fd-b764-0c6fa91205d2",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "sheet_cards_C",
   "asset_id": "0d88731b-a58a-40a5-b3c2-5ba87663a289",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "sheet_cards_D",
   "asset_id": "491f7cb4-6aa2-4000-a762-d49755585031",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "enemy_meduse",
@@ -147,19 +147,149 @@
  {
   "label": "sheet_misc_relics_potions_events",
   "asset_id": "317a9a40-123f-4b03-aaad-f52140cff404",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
  {
   "label": "sheet_cards_E",
   "asset_id": "7cc641d5-3694-4cfd-948a-bb181189f559",
-  "note": "planche d\u00e9coup\u00e9e en sprites individuels"
+  "note": "planche découpée en sprites individuels"
  },
- {"label": "enemy_ombre", "asset_id": "90f1d5ac-a5e4-453a-b325-6a2c94b7c4e4", "sha12": "8d5324131a46"},
- {"label": "enemy_oni", "asset_id": "54d13b74-3064-4d40-b9b3-c814898dbd55", "sha12": "a1b75c4db863"},
- {"label": "enemy_cerbere", "asset_id": "9764bd63-e547-4f5f-8a60-302c11dc11d4", "sha12": "80948996afb7"},
- {"label": "enemy_yama", "asset_id": "aca1c7fe-1b9b-4741-a737-993fa366ffbc", "sha12": "3a92cc0dc0e5"},
- {"label": "enemy_cobra", "asset_id": "00b6aedb-8585-4911-8a2c-fe0b0e7482db", "sha12": "4137f19766b6"},
- {"label": "enemy_lion", "asset_id": "d6d5c096-a361-493b-bdb0-349ee603b077", "sha12": "0f6d3beab652"},
- {"label": "enemy_gasha", "asset_id": "c57a07a0-5a3c-4ca2-a674-331df279ece2", "sha12": "f49b0a91fc2a"},
- {"label": "enemy_chaudron", "asset_id": "15c2a1c1-7ef0-4322-8dc9-b781737b6fcb", "sha12": "010859c1cebf", "note": "généré par l'utilisateur sur son autre compte SpriteCook"}
+ {
+  "label": "enemy_ombre",
+  "asset_id": "90f1d5ac-a5e4-453a-b325-6a2c94b7c4e4",
+  "sha12": "8d5324131a46"
+ },
+ {
+  "label": "enemy_oni",
+  "asset_id": "54d13b74-3064-4d40-b9b3-c814898dbd55",
+  "sha12": "a1b75c4db863"
+ },
+ {
+  "label": "enemy_cerbere",
+  "asset_id": "9764bd63-e547-4f5f-8a60-302c11dc11d4",
+  "sha12": "80948996afb7"
+ },
+ {
+  "label": "enemy_yama",
+  "asset_id": "aca1c7fe-1b9b-4741-a737-993fa366ffbc",
+  "sha12": "3a92cc0dc0e5"
+ },
+ {
+  "label": "enemy_cobra",
+  "asset_id": "00b6aedb-8585-4911-8a2c-fe0b0e7482db",
+  "sha12": "4137f19766b6"
+ },
+ {
+  "label": "enemy_lion",
+  "asset_id": "d6d5c096-a361-493b-bdb0-349ee603b077",
+  "sha12": "0f6d3beab652"
+ },
+ {
+  "label": "enemy_gasha",
+  "asset_id": "c57a07a0-5a3c-4ca2-a674-331df279ece2",
+  "sha12": "f49b0a91fc2a"
+ },
+ {
+  "label": "enemy_chaudron",
+  "asset_id": "15c2a1c1-7ef0-4322-8dc9-b781737b6fcb",
+  "sha12": "010859c1cebf",
+  "note": "généré par l'utilisateur sur son autre compte SpriteCook"
+ },
+ {
+  "label": "card_garde",
+  "asset_id": "a3d84bfa-0fcd-49fe-aec9-e714b5daa97b",
+  "sha12": "2e097cb440f0"
+ },
+ {
+  "label": "card_iaijutsu",
+  "asset_id": "71cb60f2-036d-47a6-a7d0-fe6af313afb7",
+  "sha12": "712887b3567e"
+ },
+ {
+  "label": "card_millecoupes",
+  "asset_id": "36be6a30-60f8-4513-9efe-b7b60793e468",
+  "sha12": "cd52881495b2"
+ },
+ {
+  "label": "card_ruban",
+  "asset_id": "165ddff2-0bf1-4e07-860a-d9f0f85912e6",
+  "sha12": "d135f3104db5"
+ },
+ {
+  "label": "card_bushido",
+  "asset_id": "9e5f0113-9147-47d7-bcbb-1fc78ca1e972",
+  "sha12": "b66d6c3af69a",
+  "note": "illustration de la carte Anéantissement (kanji 滅)"
+ },
+ {
+  "label": "card_zen",
+  "asset_id": "abaee6ae-14c8-4058-b701-8c58bc9deb1f",
+  "sha12": "77b89627865b"
+ },
+ {
+  "label": "card_sakura",
+  "asset_id": "bc060109-3cf1-45cc-a643-ac8edc48fbd1",
+  "sha12": "408aceab75ba"
+ },
+ {
+  "label": "card_shuriken",
+  "asset_id": "294d6120-8399-4077-949d-4410c2fb8796",
+  "sha12": "5f0309a3d499"
+ },
+ {
+  "label": "card_onimasque",
+  "asset_id": "b9f5c8da-b4a2-4435-b180-6a5051878ad7",
+  "sha12": "f9bf4e5e0609"
+ },
+ {
+  "label": "card_lanterne",
+  "asset_id": "66fd91e8-990b-4344-ad06-beb8d849797d",
+  "sha12": "b1ecdcd377ff"
+ },
+ {
+  "label": "card_kabuto",
+  "asset_id": "90c3acc6-24a5-45ad-a13a-d700a24b6c8f",
+  "sha12": "5fd318d27f2f"
+ },
+ {
+  "label": "card_ventlame",
+  "asset_id": "22685187-7611-4147-8ff1-8ab7e96e5a34",
+  "sha12": "0f327f1b40fe"
+ },
+ {
+  "label": "card_serment",
+  "asset_id": "f1a4ea27-1a07-4137-8c79-c1df65c3c6ed",
+  "sha12": "58f4e04562e1"
+ },
+ {
+  "label": "card_tempete",
+  "asset_id": "a0c93703-b24a-498b-864d-6e60e0fbac7c",
+  "sha12": "4d2b35707366"
+ },
+ {
+  "label": "relic_omamori",
+  "asset_id": "d444d1b6-4d30-46fe-8435-3a12da0d711b",
+  "sha12": "888998954d94"
+ },
+ {
+  "label": "card_katana",
+  "asset_id": "bd34d1eb-843a-4164-be97-2cb50234d87e",
+  "sha12": "9bb13fe0f809",
+  "note": "fourni par l'utilisateur (généré sur un autre compte SpriteCook)"
+ },
+ {
+  "label": "enemy_hydre",
+  "sha12": "7b52830c04c3",
+  "note": "fourni par l'utilisateur (généré sur un autre compte SpriteCook)"
+ },
+ {
+  "label": "enemy_spectre",
+  "sha12": "f05ab63085e6",
+  "note": "fourni par l'utilisateur (généré sur un autre compte SpriteCook), retourné en miroir"
+ },
+ {
+  "label": "hero_samourai",
+  "sha12": "60c1283e23ba",
+  "note": "fourni par l'utilisateur (généré sur un autre compte SpriteCook), réduit à 124 px de haut"
+ }
 ]
