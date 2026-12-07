@@ -108,6 +108,47 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
     await g.browser.close();
   }
 
+  // 5. Personnages vivants et particules : respiration désynchronisée, flash blanc au coup reçu, particules plafonnées ; tout coupé en mouvement réduit
+  {
+    const g = await open({ width: 1280, height: 800 }), p = g.page;
+    await p.evaluate(() => __edp.debugCombat(['harpie', 'satyre'], 10));
+    const br = await p.$$eval('.ent .unit', us => us.map(u => ({ name: getComputedStyle(u).animationName, d: getComputedStyle(u.closest('.ent')).getPropertyValue('--bd') })));
+    check(br.every(b => b.name === 'idle'), '(5) respiration absente : ' + JSON.stringify(br));
+    check(new Set(br.map(b => b.d)).size > 1, '(5) toutes les entités respirent au même rythme');
+    // Coup reçu : animation « hurt » dont les ~80 premières ms rendent le sprite blanc
+    await p.evaluate(() => __edp.debugCombat(['cyclope'], 10)); // une seule cible qui survit au coup
+    await p.$eval(frappe, e => e.click());
+    await p.waitForSelector('.foe.hurt .unit', { timeout: 2000 }).catch(() => {});
+    const flash = await p.evaluate(() => {
+      const u = document.querySelector('.foe.hurt .unit'), a = u?.getAnimations().find(x => x.animationName === 'hurt');
+      if (!a) return null;
+      a.pause(); a.currentTime = 40; return getComputedStyle(u).filter;
+    });
+    check(/invert\(1\)/.test(flash || ''), '(5) pas de flash blanc au coup reçu : ' + flash);
+    check(await p.$$eval('.ent.player.lunge', e => e.length) === 1, '(5) le héros ne prend pas d\'élan en attaquant');
+    // Bombardement d'impacts : jamais plus de 40 particules
+    let max = 0;
+    for (let k = 0; k < 12; k++) {
+      await p.evaluate(() => __edp.debugCombat(['cyclope'], 10));
+      await p.evaluate(() => { __edp.C.P.st.str = 30; });
+      if (await p.$(frappe)) await p.$eval(frappe, e => e.click());
+      max = Math.max(max, await p.$$eval('#fx > *', e => e.length));
+    }
+    check(max > 0 && max <= 40, `(5) particules : ${max} (attendu entre 1 et 40)`);
+    await p.waitForTimeout(1500); // braises d'ambiance
+    check(await p.$$eval('#fx .ember', e => e.length) > 0, '(5) pas de braises d\'ambiance en combat');
+    // Mouvement réduit : ni respiration, ni particules, ni parallaxe ; le flash reste
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.evaluate(() => __edp.debugCombat(['cyclope'], 10));
+    check(await p.$$eval('.ent:not(.hurt) .unit', us => us.every(u => getComputedStyle(u).animationName === 'none')), '(5) respiration malgré le mouvement réduit');
+    check(await p.$eval('.combat', c => getComputedStyle(c, '::before').animationName) === 'none', '(5) dérive du décor malgré le mouvement réduit');
+    check(await p.evaluate(() => !document.getElementById('fx') || getComputedStyle(document.getElementById('fx')).display === 'none'), '(5) particules visibles malgré le mouvement réduit');
+    await p.$eval(frappe, e => e.click());
+    check(await p.evaluate(() => document.querySelector('.foe.hurt .unit') ? getComputedStyle(document.querySelector('.foe.hurt .unit')).animationName : 'none') === 'flash', '(5) pas de flash minimal en mouvement réduit');
+    check(!g.errors.length, '(5) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
   if (fails.length) { console.log('FAIL\n' + fails.join('\n')); process.exit(1); }
   console.log('juice PASS' + (dir ? ' (captures : ' + dir + ')' : ''));
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

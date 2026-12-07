@@ -301,7 +301,7 @@
 
   // ---------------------------------------------------------------- Écran carte
   function showMap() {
-    C = null;
+    C = null; document.getElementById('fx')?.replaceChildren(); // fin de combat : plus de braises ni d'étincelles
     const reachable = run.floor < 0 ? run.map[0].map((_, i) => i) : run.node.next;
     const yOf = f => f / ACTS[run.act].floors * 84 + 8; // marge pour que les nœuds ne débordent pas du cadre
     const rows = run.map.map((floor, f) => {
@@ -371,7 +371,7 @@
     const P = { uid: 'p', isPlayer: true, name: CHARACTERS[run.char].name, block: 0, st: {}, get hp() { return run.hp; }, set hp(v) { run.hp = v; }, get maxHp() { return run.maxHp; } };
     C = { kind, enemies, P, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
       // Animations : on ne rejoue que ce qui change d'un rendu à l'autre
-      shown: new Set(), hpShown: {}, died: {}, shake: false };
+      shown: new Set(), hpShown: {}, died: {}, shake: 0, pAnim: false };
     if (hasRelic('egide')) P.block += 6;
     if (hasRelic('mala')) P.st.serenity = 2;
     if (hasRelic('trident')) P.st.str = 1;
@@ -409,9 +409,9 @@
     const before = tgt.hp;
     tgt.hp = Math.max(0, tgt.hp - dmg);
     run.stats[tgt.isPlayer ? 'taken' : 'dealt'] += before - tgt.hp;
-    floaters.push({ uid: tgt.uid, text: dmg > 0 ? `-${dmg}` : 'Bloqué', cls: dmg > 0 ? 'dmg' : 'blk' });
+    floaters.push({ uid: tgt.uid, text: dmg > 0 ? `-${dmg}` : 'Bloqué', n: dmg, cls: dmg > 0 ? 'dmg' : 'blk' });
     SFX.play(dmg > 0 ? 'hit' : 'block');
-    if (dmg >= 15 && C) C.shake = true;
+    if (dmg > 0 && C) C.shake = Math.max(C.shake || 0, dmg); // amplitude de la secousse selon le plus gros coup
     if (src && tgt.st.thorns && src.hp > 0) damage(src, tgt.st.thorns, null);
     if (tgt.isPlayer) reviveCheck();
     else if (tgt.hp <= 0) { tgt.block = 0; run.kills++; }
@@ -434,7 +434,7 @@
     handSize: () => C.hand.length, // la carte jouée est déjà sortie de la main (playCard)
     discardHand() { const n = C.hand.length; C.discard.push(...C.hand); C.hand = []; C.sel = null; return n; },
     heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); SFX.play('heal'); },
-    loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, cls: 'dmg' }); reviveCheck(); },
+    loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, n, cls: 'dmg' }); reviveCheck(); },
   };
 
   function drawCards(n) {
@@ -486,11 +486,13 @@
     C.hand = C.hand.filter(x => x.uid !== c.uid);
     run.stats.cards++; run.stats.played[c.id] = (run.stats.played[c.id] || 0) + 1;
     curCard = c;
+    C.pAnim = d.type === 'attaque'; // élan du héros au rendu qui suit
     d.play(G, cval(c), target);
     curCard = null;
     if (d.type === 'pouvoir' || d.exhaust) C.exhaust.push(c); else C.discard.push(c);
     C.sel = null;
     if (!checkEnd()) renderCombat();
+    if (C) C.pAnim = false;
   }
 
   // Clone de la carte qui vole vers sa cible (ou vers le héros) ; clics bloqués (busy) pendant le vol
@@ -600,7 +602,7 @@
     app.innerHTML = `${hud()}
       <div class="screen combat ${C.kind} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
         <div class="arena">
-          <div class="ent player" data-uid="p">
+          <div class="ent player ${C.pAnim ? 'lunge' : ''}" style="${breath('p')}" data-uid="p">
             <div class="intent-space"></div>
             ${spr('hero_' + run.char, 'unit')}
             <div class="ename">${esc(P.name)}</div>
@@ -609,7 +611,7 @@
           <div class="foes">${C.enemies.map(e => {
             const it = e.hp > 0 ? intentInfo(e) : null;
             return `
-            <div style="--dt:-${dyingFor(e)}ms" class="ent foe ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}">
+            <div style="--dt:-${dyingFor(e)}ms;${breath(e.uid, BOSS_MOVE[e.id])}" class="ent foe e-${e.id} ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}">
               <div class="intent-space">${it ? `<div class="intent" ${tipAttr(it.text)}>${it.html}</div>` : ''}</div>
               ${previewOn(e)}
               ${spr('enemy_' + e.id, 'unit')}
@@ -659,6 +661,13 @@
   // Ne joue que ce qui a changé depuis le rendu précédent (le DOM est recréé à chaque action)
   // Dissolution : un nouveau rendu pendant les 700 ms reprend l'animation où elle en était (animation-delay négatif)
   const DIE_MS = 700;
+  // Respiration : durée propre à chaque entité, phase tirée de l'horloge pour ne pas repartir de zéro à chaque rendu
+  const BOSS_MOVE = { spectre: 4.2, hydre: 3, apophis: 4.6, yama: 4.6 };
+  const breath = (uid, dur) => {
+    let h = 0; for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) % 997;
+    const d = dur || 2.3 + (h % 9) * .13;
+    return `--bd:${d}s;--bp:-${((performance.now() / 1000 + h) % d).toFixed(2)}s`;
+  };
   const dyingFor = e => (C.died[e.uid] == null ? 0 : Math.round(performance.now() - C.died[e.uid]));
   function animateCombat() {
     let k = 0;
@@ -666,8 +675,11 @@
     C.shown = new Set(C.hand.map(c => c.uid));
     app.querySelectorAll('.bar .trail').forEach(t => { void t.offsetWidth; t.style.width = t.dataset.to + '%'; });
     [C.P, ...C.enemies].forEach(e => { C.hpShown[e.uid] = e.hp; if (e.hp <= 0 && !e.isPlayer && C.died[e.uid] == null) C.died[e.uid] = performance.now(); });
-    if (C.shake && !calm()) { app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake'); }
-    C.shake = false;
+    if (C.shake && !calm()) {
+      app.style.setProperty('--amp', Math.min(1.8, Math.max(.3, C.shake / 15)).toFixed(2));
+      app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
+    }
+    C.shake = 0;
   }
   // Recouvrement des cartes calculé sur la largeur réelle de la main (dépend de l'écran)
   function fitHand() {
@@ -719,15 +731,74 @@
       const s = document.createElement('div');
       s.className = 'floater ' + f.cls; s.textContent = f.text;
       s.style.animationDelay = (k * 0.1) + 's';
+      const n = f.n || 0, u = host.querySelector('.unit')?.getBoundingClientRect();
+      if (f.cls === 'dmg' && n >= 15) s.classList.add('big');
       host.appendChild(s);
       if (f.cls === 'dmg' || f.cls === 'poi') host.classList.add('hurt');
+      if (u && f.cls === 'dmg') burst(u, Math.min(22, 4 + Math.round(n * .6)), '', 70 + n * 3);
+      if (u && f.cls === 'blk') burst(u, 7, 'blue', 50);
       setTimeout(() => s.remove(), 1300);
     });
   }
 
+  // ---------------------------------------------------------------- Particules : un seul calque #fx, FX_MAX au plus à la fois
+  const FX_MAX = 40, AMBIENT_MAX = 16; // l'ambiance laisse toujours de la place aux impacts
+  const fxLayer = () => document.getElementById('fx') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fx' }));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function particle(cls, frames, duration, easing = 'ease-out') {
+    const L = fxLayer();
+    if (L.childElementCount >= FX_MAX) return;
+    const p = L.appendChild(document.createElement('i'));
+    p.className = cls;
+    setTimeout(() => p.remove(), duration + 50);
+    try { p.animate(frames, { duration, easing, fill: 'forwards' }); } catch { p.remove(); }
+  }
+  // Gerbe depuis le centre d'un sprite : étincelles (cls '') ou éclats d'armure ('blue')
+  function burst(r, n, cls, spread) {
+    if (calm() || window.__edp?.fast) return;
+    const x = r.left + r.width / 2, y = r.top + r.height * .55;
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, Math.PI * 2), d = spread * rand(.4, 1), dx = Math.cos(a) * d, dy = Math.sin(a) * d * .7;
+      particle(cls, [{ transform: `translate(${x}px, ${y}px)`, opacity: 1 },
+        { transform: `translate(${x + dx}px, ${y + dy}px)`, opacity: .9, offset: .55 },
+        { transform: `translate(${x + dx * 1.15}px, ${y + dy + 26}px)`, opacity: 0 }], rand(380, 620), 'cubic-bezier(.15, .8, .4, 1)');
+    }
+  }
+  // Ambiance du combat : braises qui montent (et pétales de sakura qui tombent avec le samouraï)
+  setInterval(() => {
+    const cb = app.querySelector('.combat');
+    if (!cb || calm() || window.__edp?.fast || document.hidden || fxLayer().childElementCount >= AMBIENT_MAX) return;
+    const r = cb.getBoundingClientRect();
+    if (run?.char === 'samourai' && Math.random() < .5) {
+      const x = rand(r.left + r.width * .2, r.right), y = rand(r.top, r.top + r.height * .3), dx = rand(-180, -60), dy = rand(160, 300);
+      particle('petal', [{ transform: `translate(${x}px, ${y}px)`, opacity: 0 }, { transform: `translate(${x + dx * .5 + 20}px, ${y + dy * .5}px)`, opacity: .9 },
+        { transform: `translate(${x + dx}px, ${y + dy}px)`, opacity: 0 }], rand(6000, 9000), 'linear');
+    } else {
+      const x = rand(r.left, r.right), y = rand(r.top + r.height * .3, r.top + r.height * .7), dx = rand(-30, 30), dy = rand(-160, -80);
+      particle('ember', [{ transform: `translate(${x}px, ${y}px)`, opacity: 0 }, { transform: `translate(${x + dx}px, ${y + dy * .5}px)`, opacity: .8 },
+        { transform: `translate(${x - dx * .5}px, ${y + dy}px)`, opacity: 0 }], rand(4000, 7000), 'linear');
+    }
+  }, 380);
+  // Souris (un seul écouteur, posé une fois) : parallaxe du décor et inclinaison 3D de la carte survolée. Rien au toucher.
+  let pmFrame = 0;
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || pmFrame || calm()) return;
+    pmFrame = requestAnimationFrame(() => {
+      pmFrame = 0;
+      if (!app.querySelector('.combat')) return;
+      app.style.setProperty('--px', ((.5 - e.clientX / innerWidth) * 12).toFixed(1) + 'px');
+      app.style.setProperty('--py', ((.5 - e.clientY / innerHeight) * 8).toFixed(1) + 'px');
+      const c = e.target.closest?.('.hand .card');
+      if (!c) return;
+      const r = c.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--ry', ((fx - .5) * 14).toFixed(1) + 'deg'); c.style.setProperty('--rx', ((.5 - fy) * 10).toFixed(1) + 'deg');
+      c.style.setProperty('--mx', (fx * 100).toFixed(0) + '%'); c.style.setProperty('--my', (fy * 100).toFixed(0) + '%');
+    });
+  });
+
   function winCombat() {
     const kind = C.kind;
-    C = null;
+    C = null; document.getElementById('fx')?.replaceChildren();
     if (kind === 'boss') return run.act < ACTS.length - 1 ? nextAct() : endRun(true);
     run.combats++;
     if (hasRelic('plume')) run.hp = Math.min(run.maxHp, run.hp + RELICS.plume.v);
@@ -1048,7 +1119,7 @@
 
   // ---------------------------------------------------------------- Fin de run & méta
   function endRun(won) {
-    C = null;
+    C = null; document.getElementById('fx')?.replaceChildren();
     const floor = absFloor(), shards = Math.max(1, Math.floor(floor * SHARDS.perFloor) + run.elites * SHARDS.elite + (won ? SHARDS.win + run.asc * SHARDS.asc : 0));
     meta.shards += shards; meta.earned += shards;
     if (won) meta.wins++;

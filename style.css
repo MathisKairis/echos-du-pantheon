@@ -124,16 +124,26 @@ b.gold { color: var(--gold); }
 /* ---------- Combat */
 .combat { padding: 0; justify-content: space-between; overflow: hidden;
   --cw: clamp(84px, 26vh, 150px); --unit: clamp(72px, 22vh, 165px); --boss: clamp(100px, 30vh, 250px); --orb: clamp(56px, 11vh, 80px);
-  background: linear-gradient(#0000 50%, #120e17f0 88%), linear-gradient(#000a, #0007), var(--scene) center 30% / cover no-repeat, #1a1420; image-rendering: pixelated; }
+  background: #1a1420; isolation: isolate; }
+/* Décor sur un calque à part : parallaxe (translate, suit la souris) + lente dérive (transform), sans toucher à la mise en page */
+.combat::before { content: ''; position: absolute; inset: -14px; z-index: -1; pointer-events: none; image-rendering: pixelated;
+  background: linear-gradient(#0000 50%, #120e17f0 88%), linear-gradient(#000a, #0007), var(--scene) center 30% / cover no-repeat;
+  translate: var(--px, 0) var(--py, 0); transition: translate .4s ease-out; animation: drift 24s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(-6px, 3px); } }
 .arena { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; padding: 12px 5% 0; min-height: 0; }
 .foes { display: flex; gap: clamp(8px, 3vw, 36px); align-items: flex-end; }
 .ent { --u: var(--unit); position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: max(calc(var(--u) + 10px), 110px); }
 .foe.boss { --u: var(--boss); }
 .intent-space { min-height: 52px; display: flex; align-items: flex-end; }
 .unit { width: var(--u); height: var(--u); object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 4px #000c); }
-.player .unit { animation: idle 2.4s ease-in-out infinite; }
-.foe .unit { animation: idle 2.8s ease-in-out infinite reverse; }
-@keyframes idle { 50% { transform: translateY(-4px); } }
+/* Respiration : étirement vertical depuis les pieds ; durée et phase propres à chaque entité (--bd, --bp posés en JS) */
+.unit { transform-origin: 50% 100%; animation: idle var(--bd, 2.6s) ease-in-out var(--bp, 0s) infinite; }
+@keyframes idle { 50% { transform: scaleY(1.03); } }
+/* Boss : un mouvement propre à chacun (durée dans BOSS_MOVE, game.js) ; Apophis et Yama gardent une respiration lente */
+.e-spectre .unit { animation-name: haunt; }
+@keyframes haunt { 50% { transform: translateY(-12px); opacity: .62; } }
+.e-hydre .unit { animation-name: sway; }
+@keyframes sway { 25% { transform: translateX(-4px) scaleY(1.02); } 75% { transform: translateX(4px) scaleY(.99); } }
 .foe.targetable { cursor: crosshair; }
 .foe.targetable .unit { filter: drop-shadow(0 0 6px var(--red)) drop-shadow(0 6px 4px #000a); }
 .foe.targetable:hover .unit { filter: drop-shadow(0 0 12px var(--red)) brightness(1.15); }
@@ -143,10 +153,15 @@ b.gold { color: var(--gold); }
 .ent.foe.dying .unit { animation: dissolve .7s ease-in var(--dt, 0ms) forwards; }
 @keyframes dissolve { 30% { filter: brightness(3) sepia(1) hue-rotate(-30deg); } to { filter: brightness(3) blur(4px); transform: translateY(-14px) scale(1.15, .6); opacity: 0; } }
 @keyframes fadeOut { 60% { opacity: 1; } to { opacity: 0; } }
-.foe.lunge .unit { animation: lunge .35s ease-out; }
-@keyframes lunge { 40% { transform: translateX(-40px); } }
-.ent.hurt .unit { animation: hurt .35s; }
-@keyframes hurt { 25% { transform: translateX(6px); filter: brightness(2) sepia(1) hue-rotate(-50deg); } 75% { transform: translateX(-6px); } }
+/* Attaque : recul d'anticipation, élan vers la cible (--dir : 1 vers la droite, -1 vers la gauche), retour */
+.player { --dir: 1; } .foe { --dir: -1; }
+.ent.lunge .unit { animation: lunge .42s ease-out; }
+@keyframes lunge { 22% { transform: translateX(calc(var(--dir) * -12px)); } 48% { transform: translateX(calc(var(--dir) * 56px)); } }
+/* Coup reçu : flash blanc (~80 ms, sprite en silhouette blanche) puis recul */
+.ent.hurt .unit { animation: hurt .36s; }
+@keyframes hurt { 0%, 22% { filter: brightness(0) invert(1); } 23% { filter: brightness(1.6) sepia(1) hue-rotate(-50deg); }
+  40% { transform: translateX(calc(var(--dir) * -7px)); } 75% { transform: translateX(calc(var(--dir) * 4px)); } }
+@keyframes flash { 0%, 22% { filter: brightness(0) invert(1); } 23% { filter: none; } }
 .ename { font-size: 15px; line-height: 1.1; text-shadow: 1px 1px 0 #000, 0 0 6px #000; }
 .bar { position: relative; width: min(160px, 100%); height: 20px; background: #2b0f12; border: 2px solid #000; border-radius: 4px; }
 .bar .fill { position: relative; height: 100%; background: linear-gradient(#ff6a55, #b8281c); border-radius: 2px; }
@@ -166,10 +181,14 @@ b.gold { color: var(--gold); }
 .i-atk { color: var(--red); } .i-def { color: var(--blue); } .i-buf { color: var(--green); } .i-deb { color: var(--purple); } .i-heal { color: #ff8ab0; }
 .preview { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 3; font-family: 'Press Start 2P'; font-size: 16px;
   color: #fff; background: #b8281cdd; border: 2px solid #fff; padding: 4px 8px; border-radius: 6px; pointer-events: none; }
-.floater { position: absolute; top: 35%; left: 50%; font-family: 'Press Start 2P'; font-size: 20px; pointer-events: none; white-space: nowrap;
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; animation: floatUp 1.2s ease-out both; transform: translateX(-50%); z-index: 4; }
-.floater.dmg { color: #ff5a4a; font-size: 24px; } .floater.blk { color: #9fd0ff; font-size: 14px; } .floater.heal { color: var(--green); } .floater.poi { color: var(--purple); }
-@keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0) scale(1.3); } 20% { transform: translate(-50%, -10px) scale(1); } to { opacity: 0; transform: translate(-50%, -70px); } }
+.floater { position: absolute; top: 35%; left: 50%; font-family: 'Press Start 2P'; font-size: 22px; pointer-events: none; white-space: nowrap;
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 0 0 10px currentColor; animation: floatUp 1.2s ease-out both; transform: translateX(-50%); z-index: 4; }
+/* Couleur selon le type : dégâts rouges, armure bleue, malédiction violette, soin vert */
+.floater.dmg { color: #ff5a4a; font-size: 30px; } .floater.dmg.big { color: #ffd54a; font-size: 40px; }
+.floater.blk { color: #9fd0ff; font-size: 16px; } .floater.heal { color: var(--green); } .floater.poi { color: var(--purple); }
+@keyframes floatUp { from { opacity: 0; transform: translate(-50%, 6px) scale(.3); } 12% { opacity: 1; transform: translate(-50%, -14px) scale(1.45); }
+  24% { transform: translate(-50%, -6px) scale(.95); } 34% { transform: translate(-50%, -12px) scale(1.05); } 70% { opacity: 1; }
+  to { opacity: 0; transform: translate(-50%, -64px) scale(1); } }
 
 .bottom { width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding: 6px 18px 14px; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 130px; flex-shrink: 0; }
@@ -185,7 +204,11 @@ b.gold { color: var(--gold); }
 .hand { display: flex; justify-content: center; align-items: flex-end; min-height: calc(var(--cw) * 1.4 + 4px); flex: 0 1 calc(var(--cw) * 10); min-width: 0; padding-left: 10px; }
 .hand .card { margin-left: calc(var(--ov) * -1); transition: transform .12s, box-shadow .12s; }
 .hand .card:first-child { margin-left: 0; }
-.hand .card:hover { transform: translateY(-34px) scale(1.12); z-index: 5; }
+/* Survol : inclinaison 3D (--rx, --ry) et reflet (--mx, --my) posés par un seul écouteur pointermove (game.js) */
+.hand .card:hover { transform: perspective(600px) translateY(-34px) scale(1.12) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); z-index: 5; }
+.hand .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .15s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), #ffffff40, #fff0 55%); }
+.hand .card:hover::after { opacity: 1; }
 .hand .card.sel { transform: translateY(-40px) scale(1.12); z-index: 5; box-shadow: 0 0 0 3px var(--gold), 0 0 24px var(--gold); }
 .hand .card.nope { filter: grayscale(.7) brightness(.6); } .hand .card.nope .cost { background: #555; color: #ccc; border-color: #888; }
 .key { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--dim); background: #0d0a11; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
@@ -251,6 +274,7 @@ b.gold { color: var(--gold); }
 /* Vitesse du tour ennemi : l'élan des ennemis suit le réglage */
 .spd-rapide .foe.lunge .unit { animation-duration: .18s; }
 .spd-instant .foe.lunge .unit { animation: none; }
+@keyframes fadeUp { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---------- Livre tutoriel (Grimoire) : double page parchemin */
 .modal.book { z-index: 55; padding: 10px; }
@@ -328,13 +352,25 @@ b.gold { color: var(--gold); }
 /* ---------- Fluidité : fondu d'écran, secousse, carte en vol, pioche en éventail */
 .screen.enter { animation: screenIn .18s ease-out; }
 @keyframes screenIn { from { opacity: 0; } }
+/* Secousse proportionnelle aux dégâts : --amp posé en JS */
 #app.shake { animation: shake .32s linear; }
-@keyframes shake { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+@keyframes shake { 20% { transform: translate(calc(var(--amp, 1) * -7px), calc(var(--amp, 1) * 3px)); } 40% { transform: translate(calc(var(--amp, 1) * 6px), calc(var(--amp, 1) * -4px)); }
+  60% { transform: translate(calc(var(--amp, 1) * -4px), calc(var(--amp, 1) * 2px)); } 80% { transform: translate(calc(var(--amp, 1) * 3px), calc(var(--amp, 1) * -1px)); } }
+/* Particules : un seul calque fixe, hors du flux, jamais cliquable ; chaque particule s'anime en transform/opacity puis disparaît */
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+#fx i { position: absolute; left: 0; top: 0; width: 6px; height: 6px; background: #ffd27a; box-shadow: 0 0 6px currentColor; color: #ffb04a; }
+#fx i.blue { width: 5px; height: 9px; background: #bfe4ff; color: #5aa8ff; }
+#fx i.ember { width: 3px; height: 3px; background: #ff9a4a; color: #ff7a2a; }
+#fx i.petal { width: 8px; height: 5px; border-radius: 60% 0; background: #ffc4d8; color: #ff8ab0; box-shadow: none; }
 .card.flying { position: fixed; z-index: 40; margin: 0; pointer-events: none; }
 .hand .card.deal { animation: deal .28s ease-out backwards; }
 @keyframes deal { from { opacity: 0; transform: translate(-60px, 50px) rotate(-12deg) scale(.7); } }
 @media (prefers-reduced-motion: reduce) {
-  #app.shake, .hand .card.deal, .screen.enter, .foe.dying, .ent.foe.dying .unit, .foe.lunge .unit { animation: none; }
+  #app.shake, .hand .card.deal, .screen.enter, .foe.dying, .ent.foe.dying .unit, .ent.lunge .unit, .ent .unit, .combat::before, .intent { animation: none; }
+  .ent.hurt .unit { animation: flash .36s; } /* retour minimal : flash sans recul */
+  .hand .card:hover { transform: translateY(-34px) scale(1.12); } .hand .card::after { display: none; }
+  .combat::before { translate: none; }
+  .floater { animation-name: fadeUp; } #fx { display: none; }
   .foe.dying { opacity: 0; }
   .bar .trail { transition: none; }
 }
