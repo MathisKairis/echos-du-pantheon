@@ -17,10 +17,7 @@
   document.addEventListener('click', e => { if (e.target.closest?.('button:not(:disabled), .mnode, .char')) SFX.play('click'); }, true);
   // Hasard du jeu : Math.random, ou suite à graine (mulberry32) pour le Défi du jour. Animations et sons gardent Math.random.
   let rng = Math.random;
-  const seeded = str => {
-    let a = 0; for (const c of str) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0;
-    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  };
+  const seeded = GameRules.seeded;
   const rnd = (a, b) => a + Math.floor(rng() * (b - a + 1));
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
@@ -135,12 +132,28 @@
   const ccost = c => (c.up && cdef(c).costU != null ? cdef(c).costU : cdef(c).cost);
   const cname = c => cdef(c).name + (c.up ? '+' : '');
   const TYPE_LABEL = { attaque: 'Attaque', 'compétence': 'Compétence', pouvoir: 'Pouvoir' };
+  // Valeur d'un coup avant les modificateurs, comme lors de la résolution.
+  function baseHit(c, target) {
+    const v = cval(c);
+    if (!C || !C.P) return v.d;
+    const hand = Math.max(0, C.hand.length - (C.hand.some(x => x.uid === c.uid) ? 1 : 0));
+    switch (c.id) {
+      case 'titan': return Math.floor(C.P.block * v.p / 100);
+      case 'ammit': return v.d + (target?.st.poison || 0);
+      case 'karma': return (C.P.st.serenity || 0) * v.m;
+      case 'katana': return v.d + Math.min(v.m, hand);
+      case 'iaijutsu': return v.d + v.x * Math.min(v.m, hand);
+      case 'tempete': return v.d * Math.min(v.m, hand);
+      case 'aneantissement': return v.d * hand;
+      default: return v.d;
+    }
+  }
 
   // Description avec les dégâts réels en combat (Force, Faiblesse, Vulnérable de la cible)
   function cardDesc(c, target) {
     const d = cdef(c), v = { ...cval(c) };
     let html = esc(d.desc(v));
-    if (C && C.P && d.type === 'attaque' && v.d != null) {
+    if (C && C.P && d.type === 'attaque' && v.d != null && baseHit(c, target) === v.d && !['katana', 'iaijutsu', 'tempete', 'aneantissement', 'ammit'].includes(c.id)) {
       const eff = calcDmg(C.P, target || { st: {} }, v.d);
       if (eff !== v.d) {
         html = esc(d.desc({ ...v, d: eff })).replace(`${eff} dégâts`, `<span class="${eff > v.d ? 'buff' : 'nerf'}">${eff}</span> dégâts`);
@@ -150,7 +163,7 @@
   }
   const cardHtml = (c, extra = '', target = null) => {
     const d = cdef(c), plain = d.desc(cval(c)), tips = kwTips(plain);
-    return `<div class="card ${d.type} r-${d.rarity} ${c.up ? 'up' : ''} ${extra}" data-uid="${c.uid}" ${tips ? tipAttr(tips) : ''}>
+    return `<div class="card ${d.type} r-${d.rarity} ${c.up ? 'up' : ''} ${extra}" role="button" tabindex="0" aria-label="${esc(cname(c) + ' : ' + plain)}" data-uid="${c.uid}" ${tips ? tipAttr(tips) : ''}>
       <div class="cost">${ccost(c)}</div>
       <div class="cname">${esc(cname(c))}</div>
       <div class="cart">${spr('card_' + (d.art || c.id), 'cardart')}</div>
@@ -168,6 +181,43 @@
 
   // ---------------------------------------------------------------- Run
   let run = null;
+  const RUN_KEY = 'edp-run-v1';
+  let runSeed = '';
+  function readCheckpoint() {
+    try {
+      const s = JSON.parse(localStorage.getItem(RUN_KEY));
+      if (!s || s.version !== 1 || !s.run || !Object.hasOwn(CHARACTERS, s.run.char) ||
+          !Number.isInteger(s.run.act) || !ACTS[s.run.act] || !Array.isArray(s.run.map) ||
+          !Array.isArray(s.run.deck) || !s.run.deck.length || !s.run.deck.every(c => Object.hasOwn(CARDS, c.id)) ||
+          !Object.hasOwn(ENEMIES, s.run.boss) || !Array.isArray(s.run.relics) ||
+          !s.run.relics.every(r => Object.hasOwn(RELICS, r)) || !Array.isArray(s.run.potions) ||
+          !s.run.potions.every(p => Object.hasOwn(POTIONS, p)) || !Number.isInteger(s.rng) || typeof s.seed !== 'string') return null;
+      const r = s.run, floors = ACTS[r.act].floors;
+      if (r.map.length !== floors + 1 || !Number.isInteger(r.floor) || r.floor < -1 || r.floor >= floors ||
+          !Number.isFinite(r.hp) || !Number.isFinite(r.maxHp) || r.maxHp <= 0 ||
+          !Number.isFinite(r.gold) || !r.stats || !r.stats.played ||
+          !r.map.every((row, f) => Array.isArray(row) && row.length > 0 && row.every((n, i) =>
+            n && n.f === f && n.i === i && Object.hasOwn(NODE, n.type) && Array.isArray(n.next) &&
+            n.next.every(j => Number.isInteger(j) && j >= 0 && j < (r.map[f + 1]?.length || 0)))) ||
+          (r.floor >= 0 && !r.map[r.floor]?.[r.node?.i])) return null;
+      return s;
+    } catch { return null; }
+  }
+  function saveCheckpoint() {
+    try {
+      if (run && rng.state) localStorage.setItem(RUN_KEY, JSON.stringify({ version: 1, run, seed: runSeed, rng: rng.state(), uidSeq }));
+    } catch { /* Le jeu reste jouable sans stockage. */ }
+  }
+  function clearCheckpoint() { try { localStorage.removeItem(RUN_KEY); } catch { /* stockage indisponible */ } }
+  function resumeRun() {
+    const s = readCheckpoint();
+    if (!s) return showTitle();
+    run = s.run; runSeed = s.seed; rng = seeded(runSeed); rng.restore(s.rng);
+    uidSeq = Math.max(Number(s.uidSeq) || 1, ...run.deck.map(c => (Number(c.uid) || 0) + 1));
+    run.node = run.floor >= 0 ? run.map[run.floor]?.[run.node?.i] || null : null;
+    if (run.floor >= 0 && !run.node) { run = null; clearCheckpoint(); return showTitle(); }
+    C = null; busy = false; showMap();
+  }
   const hasRelic = id => run.relics.includes(id);
   // floor < 0 : reliques de départ, pas de page « loot »
   const addRelic = id => { run.relics.push(id); RELICS[id].onPick?.(run); if (run.floor >= 0) bookTrigger('loot'); };
@@ -187,7 +237,8 @@
   // daily : Défi du jour (graine = date, sans Bénédictions, niveau 0)
   function newRun(charId, asc = 0, daily = null) {
     const ch = CHARACTERS[charId], A = ascParams(asc), bless = daily ? {} : meta.bless;
-    rng = daily ? seeded(daily) : Math.random;
+    runSeed = daily || `${Date.now()}-${Math.random()}`;
+    rng = seeded(runSeed);
     const maxHp = Math.round((ch.hp + 4 * (bless.vigueur || 0)) * A.maxHpMul);
     run = { char: charId, asc, daily, act: 0, maxHp, hp: maxHp, gold: 99 + 25 * (bless.tresor || 0), deck: ch.deck.map(id => mkCard(id)),
       relics: [], potions: A.startPotion ? ['nectar'] : [], floor: -1, node: null, map: null, elites: 0, kills: 0, combats: 0,
@@ -206,6 +257,13 @@
     for (let f = 0; f < FLOORS; f++) {
       const n = f === 0 ? 3 : rnd(3, 4);
       floors.push(Array.from({ length: n }, (_, i) => ({ f, i, n, type: nodeType(f), next: [] })));
+      // Sur les étages libres, proposer une alternative au combat.
+      if (f > 0 && f < FLOORS - 1 && !(f === 4 && run.act === 0)) {
+        const row = floors[f];
+        if (row.every(n => n.type === row[0].type)) {
+          row[rnd(0, n - 1)].type = row[0].type === 'event' ? 'combat' : 'event';
+        }
+      }
     }
     floors.push([{ f: FLOORS, i: 0, n: 1, type: 'boss', next: [] }]);
     const rel = (i, len) => i / Math.max(1, len - 1);
@@ -301,6 +359,8 @@
 
   // ---------------------------------------------------------------- Écran carte
   function showMap() {
+    app.dataset.act = String(run.act);
+    saveCheckpoint();
     C = null; document.getElementById('fx')?.replaceChildren(); // fin de combat : plus de braises ni d'étincelles
     const reachable = run.floor < 0 ? run.map[0].map((_, i) => i) : run.node.next;
     const yOf = f => f / ACTS[run.act].floors * 84 + 8; // marge pour que les nœuds ne débordent pas du cadre
@@ -308,7 +368,7 @@
       const nodes = floor.map((n, i) => {
         const can = f === run.floor + 1 && reachable.includes(i);
         const cls = [`t-${n.type}`, can && 'can', n.visited && 'done', run.node === n && 'cur', !can && !n.visited && 'far'].filter(Boolean).join(' ');
-        return `<button class="mnode ${cls}" style="left:${(i + 1) / (floor.length + 1) * 100}%" data-f="${f}" data-i="${i}" ${can ? '' : 'disabled'}
+        return `<button class="mnode ${cls}" aria-label="Étage ${f + 1} : ${NODE[n.type].label}" style="left:${(i + 1) / (floor.length + 1) * 100}%" data-f="${f}" data-i="${i}" ${can ? '' : 'disabled'}
           ${tipAttr(`<b>${NODE[n.type].label}</b><br>${n.type === 'boss' ? `Le gardien de l'acte : <b>${esc(ENEMIES[run.boss].name)}</b>.` : NODE[n.type].desc}`)}>${NODE[n.type].icon}</button>`;
       }).join('');
       return `<div class="mrow" style="bottom:${yOf(f)}%">${nodes}</div>`;
@@ -323,11 +383,18 @@
     })));
     app.innerHTML = `${hud()}
       <div class="screen map-screen">
+        <p class="act-caption">Acte ${run.act + 1} · ${esc(ACTS[run.act].name)}</p>
         <h2>${run.floor < 0 ? 'Choisissez votre point de départ' : 'Choisissez votre prochaine étape'}</h2>
         <div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${rows}</div>
+        <div class="route-options" aria-label="Étapes accessibles">${reachable.map(i => {
+          const n = run.map[run.floor + 1][i], info = NODE[n.type];
+          return `<button class="btn route-option" data-route="${i}"><b>${info.icon} ${info.label}</b><small>${info.desc}</small></button>`;
+        }).join('')}</div>
         <div class="legend">${Object.values(NODE).map(n => `<span ${tipAttr(n.desc)}><i>${n.icon}</i> ${n.label}</span>`).join('')}</div>
       </div>`;
     bindHud();
+    app.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () =>
+      app.querySelector(`.mnode.can[data-i="${b.dataset.route}"]`)?.click()));
     app.querySelectorAll('.mnode.can').forEach(b => b.addEventListener('click', () => {
       hideTip();
       const n = run.map[+b.dataset.f][+b.dataset.i];
@@ -359,6 +426,7 @@
   const floaters = [];
 
   function startCombat(ids, kind) {
+    if (kind === 'boss') SFX.play('boss');
     floaters.length = 0;
     // Montée en puissance (SCALING) et Ascension ; le boss n'a que les effets d'Ascension
     const S = SCALING, A = ascParams(run.asc), k = Math.max(0, run.floor + ACTS[run.act].scaleBase - S.from);
@@ -391,10 +459,7 @@
   function chooseIntent(e) { const m = ENEMIES[e.id].moves; e.intent = m[e.mi % m.length]; e.mi++; }
 
   function calcDmg(src, tgt, base) {
-    let d = base + (src.st.str || 0);
-    if (src.st.weak) d *= 0.75;
-    if (tgt.st.vuln) d *= 1.5;
-    return Math.max(0, Math.floor(d));
+    return GameRules.damage(src, tgt, base);
   }
   function reviveCheck() {
     if (run.hp <= 0 && hasRelic('ankh') && !run.ankhUsed) {
@@ -473,7 +538,7 @@
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
     const intro = C.turn === 1 && { boss: `${ENEMIES[run.boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
     renderCombat();
-    banner(intro || 'Votre tour', intro ? 'red' : 'gold');
+    banner(intro || 'Votre tour', intro ? (C.kind === 'boss' ? 'boss-intro' : 'red') : 'gold');
   }
 
   async function playCard(c, target) {
@@ -527,7 +592,8 @@
     if (C.P.st.zen) G.apply(C.P, 'serenity', C.P.st.zen);
     if (C.P.st.serenity) { G.block(C.P.st.serenity); C.P.st.serenity--; }
     if (hasRelic('lotus')) G.block(2);
-    decay(C.P);
+    const hadVulnerability = (C.P.st.vuln || 0) > 0;
+    if (C.P.st.weak) C.P.st.weak--;
     renderCombat();
     banner('Tour ennemi', 'red');
     await pause(500);
@@ -551,6 +617,7 @@
       if (checkEnd()) { busy = false; return; }
     }
     alive().forEach(chooseIntent);
+    if (hadVulnerability && C.P.st.vuln) C.P.st.vuln--;
     await pause(300);
     busy = false;
     startTurn();
@@ -589,8 +656,9 @@
   function previewOn(e) {
     if (!C.sel) return '';
     const v = cval(C.sel);
-    if (v.d == null) return '';
-    const d = calcDmg(C.P, e, v.d) * (v.h || 1);
+    const base = baseHit(C.sel, e);
+    if (base == null || cdef(C.sel).type !== 'attaque') return '';
+    const d = calcDmg(C.P, e, base) * (v.h || 1);
     return `<div class="preview">-${d}</div>`;
   }
 
@@ -611,7 +679,7 @@
           <div class="foes">${C.enemies.map(e => {
             const it = e.hp > 0 ? intentInfo(e) : null;
             return `
-            <div style="--dt:-${dyingFor(e)}ms;${breath(e.uid, BOSS_MOVE[e.id])}" class="ent foe e-${e.id} ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}">
+            <div style="--dt:-${dyingFor(e)}ms;${breath(e.uid, BOSS_MOVE[e.id])}" class="ent foe e-${e.id} ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}" ${C.sel && e.hp > 0 ? `role="button" tabindex="0" aria-label="Cibler ${esc(e.name)}"` : ''}>
               <div class="intent-space">${it ? `<div class="intent" ${tipAttr(it.text)}>${it.html}</div>` : ''}</div>
               ${previewOn(e)}
               ${spr('enemy_' + e.id, 'unit')}
@@ -627,7 +695,7 @@
             <button class="pile" id="pile-draw" ${tipAttr('Pioche : cartes restantes. Clic pour voir.')}>🂠 <b>${C.draw.length}</b><small>Pioche</small></button>
           </div>
           <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
-            .replace('<div class="cost">', `<div class="key">${i + 1}</div><div class="cost">`)).join('')}</div>
+            .replace('<div class="cost">', `<div class="key">${(i + 1) % 10}</div><div class="cost">`)).join('')}</div>
           <div class="side">
             <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E).<br>Vos cartes non jouées restent en main ; au tour suivant, vous complétez jusqu\'à 5 cartes.')}>Fin du tour</button>
             <div class="piles">
@@ -712,13 +780,16 @@
   document.addEventListener('pointermove', e => { if (pressXY && Math.hypot(e.clientX - pressXY[0], e.clientY - pressXY[1]) > 12) clearTimeout(pressT); });
   document.addEventListener('click', e => { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
-  // Raccourcis clavier en combat : 1-9 carte (ou cible si une carte est sélectionnée), E fin du tour, Échap annuler
+  // Raccourcis clavier : 1-9 et 0 pour les cartes, E pour finir le tour, Échap pour annuler.
   document.addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[role="button"]')) {
+      ev.preventDefault(); ev.target.click(); return;
+    }
     if (!C || C.over || !app.querySelector('.combat') || document.querySelector('.modal')) return;
     if (ev.key === 'Escape') return cancelSel();
     if (ev.key === 'e' || ev.key === 'E') return endTurn();
-    const k = +ev.key;
-    if (k >= 1 && k <= 9) {
+    const k = ev.key === '0' ? 10 : +ev.key;
+    if (k >= 1 && k <= 10) {
       if (C.sel) { const e = alive()[k - 1]; if (e) playCard(C.sel, e); }
       else selectCard(C.hand[k - 1]);
     }
@@ -832,6 +903,7 @@
 
   // Boss d'acte vaincu : soin, relique, nouvelle carte de l'acte suivant (appelé une fois par boss)
   function nextAct() {
+    SFX.play('act');
     const done = ACTS[run.act], beaten = run.boss, heal = Math.min(Math.floor(run.maxHp * done.healAfter), run.maxHp - run.hp);
     run.hp += heal;
     const r = done.relicAfter ? randomRelic() : null;
@@ -911,19 +983,20 @@
 
   function showEvent(ev) {
     let after = showMap;
+    let spent = 0;
     const notes = [];
     const api = {
       run,
       heal: n => { run.hp = Math.min(run.maxHp, run.hp + n); notes.push(`+${n} PV`); },
       damage: n => { run.stats.taken += Math.max(0, Math.min(n, run.hp - 1)); run.hp = Math.max(1, run.hp - n); },
-      gold: n => { if (n > 0) n = Math.floor(n * ascParams(run.asc).goldMul); run.gold += n; if (n > 0) run.stats.gold += n; },
+      gold: n => { if (n > 0) n = Math.floor(n * ascParams(run.asc).goldMul); else spent -= n; run.gold += n; if (n > 0) run.stats.gold += n; },
       note: t => notes.push(t),
       chance: p => rng() < p, // hasard à graine (Défi du jour) : à préférer à Math.random dans les événements
       potion: () => { const p = givePotion(); if (p) notes.push(`Vous recevez : <b>${esc(POTIONS[p].name)}</b> — ${esc(POTIONS[p].desc)}`); },
       relic: () => { const r = randomRelic(); if (r) { addRelic(r); after = () => message('Relique obtenue', `<b>${esc(RELICS[r].name)}</b> : ${esc(RELICS[r].desc)}`, showMap, spr('relic_' + r, 'big-relic')); } },
       pickCard: rarity => { const ch = rollCards(3, rarity === 'rare' ? 1 : 0.15); after = () => cardChoice('Choisissez une carte', ch, showMap); },
-      removeCard: () => { after = () => removeFlow(showMap, showMap); },
-      upgradeCard: () => { after = () => upgradeFlow(showMap, showMap); },
+      removeCard: () => { after = () => removeFlow(showMap, () => { run.gold += spent; showMap(); }); },
+      upgradeCard: () => { after = () => upgradeFlow(showMap, () => { run.gold += spent; showMap(); }); },
       upgradeRandom: n => {
         const ok = shuffle(run.deck.filter(c => !c.up)).slice(0, n);
         ok.forEach(c => { c.up = true; });
@@ -1119,6 +1192,7 @@
 
   // ---------------------------------------------------------------- Fin de run & méta
   function endRun(won) {
+    clearCheckpoint();
     C = null; document.getElementById('fx')?.replaceChildren();
     const floor = absFloor(), shards = Math.max(1, Math.floor(floor * SHARDS.perFloor) + run.elites * SHARDS.elite + (won ? SHARDS.win + run.asc * SHARDS.asc : 0));
     meta.shards += shards; meta.earned += shards;
@@ -1164,10 +1238,12 @@
   // Héros du jour : rotation sur les 3 héros (même défi pour tous, permet d'essayer un héros encore verrouillé)
   const dailyHero = () => { const ids = Object.keys(CHARACTERS), [y, m, d] = today().split('-').map(Number); return ids[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % ids.length]; };
   function showTitle() {
+    delete app.dataset.act;
     const maxAsc = Math.max(0, ...Object.keys(CHARACTERS).filter(unlocked).map(k => meta.asc[k])); // héros jouables seulement
     ascSel = Math.min(ascSel, maxAsc);
     const dh = dailyHero(), db = meta.daily?.date === today() ? meta.daily : null;
     app.innerHTML = `<div class="screen title">
+      ${readCheckpoint() ? '<div class="resume-panel"><button class="btn big" id="resume-run">▶ Reprendre la partie</button><small>Reprise au dernier choix terminé.</small></div>' : ''}
       <h1 class="logo">Échos du Panthéon</h1>
       <p class="tag">Un deckbuilder rogue-like où s'affrontent les mythes du monde entier.</p>
       <h3>Choisissez votre héros</h3>
@@ -1198,16 +1274,21 @@
       </div>
     </div>`;
     bindBookBtn();
+    document.getElementById('resume-run')?.addEventListener('click', resumeRun);
+    const startFresh = (id, lvl, daily = null) => {
+      if (readCheckpoint() && !window.confirm('Commencer une nouvelle partie effacera la reprise actuelle. Continuer ?')) return;
+      newRun(id, lvl, daily);
+    };
     app.querySelectorAll('.char:not(.locked)').forEach(b => b.addEventListener('click', () => {
       hideTip();
       const lvl = Math.min(ascSel, meta.asc[b.dataset.id]);
       if (lvl < ascSel) toast(`Ce héros n'a débloqué que l'Ascension ${lvl}.`);
-      newRun(b.dataset.id, lvl);
+      startFresh(b.dataset.id, lvl);
     }));
     const stepAsc = (d, id) => { ascSel = Math.max(0, Math.min(maxAsc, ascSel + d)); showTitle(); const b = document.getElementById(id); (b.disabled ? document.querySelector('.asc-pick .btn:not(:disabled)') : b)?.focus(); };
     document.getElementById('asc-minus')?.addEventListener('click', () => stepAsc(-1, 'asc-minus'));
     document.getElementById('asc-plus')?.addEventListener('click', () => stepAsc(1, 'asc-plus'));
-    document.getElementById('btn-daily').addEventListener('click', () => { hideTip(); newRun(dh, 0, today()); });
+    document.getElementById('btn-daily').addEventListener('click', () => { hideTip(); startFresh(dh, 0, today()); });
     document.getElementById('btn-bless').addEventListener('click', showBlessings);
     document.getElementById('btn-rules').addEventListener('click', showRules);
   }

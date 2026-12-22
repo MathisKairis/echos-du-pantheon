@@ -2,7 +2,7 @@
 // Livre tutoriel : pages au bon moment, sommaire, stockage indisponible, méta corrompue. node tests/book.js
 const { chromium } = require('playwright');
 const { openGame, screenOf } = require('./helpers');
-const URL = 'file://' + require('path').join(__dirname, '..', 'index.html');
+const URL = require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'index.html')).href;
 const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
 const bookText = page => page.$eval('.book', e => e.textContent).catch(() => '');
@@ -24,7 +24,7 @@ const bookText = page => page.$eval('.book', e => e.textContent).catch(() => '')
 
   // (b) après rechargement, les pages vues ne se rouvrent pas
   await page.reload(); await page.waitForTimeout(200);
-  await page.click('.char[data-id=hoplite]'); await page.waitForTimeout(300);
+  await page.click('#resume-run'); await page.waitForTimeout(300);
   check(!(await page.$('.book')), '(b) livre rouvert sur la carte alors que déjà lu');
 
   // (c) entrée en combat : une seule fenêtre, 3 pages, clavier bloqué

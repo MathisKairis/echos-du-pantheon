@@ -270,14 +270,14 @@ const ENEMIES = {
   cerbere:  { name: 'Cerbère',           hp: [42, 48], moves: [{ n: 'Trois gueules', a: 4, h: 3 }, { n: 'Hurlement', b: 8, weak: 1 }, { n: 'Morsure', a: 13 }] },
   gasha:    { name: 'Gashadokuro',       hp: [38, 44], moves: [{ n: 'Se relever', b: 12, s: 1 }, { n: 'Écrasement', a: 15 }, { n: 'Os brisés', a: 4, h: 3 }] },
   chaudron: { name: 'Gardien des chaudrons', elite: true, hp: [64, 68], moves: [{ n: 'Attiser les flammes', b: 10, s: 2 }, { n: 'Huile bouillante', a: 6, h: 2, poison: 2 }, { n: 'Massue de pierre', a: 17 }] },
-  hydre:    { name: 'Hydre de Lerne', boss: true, hp: [150, 150],
-    moves: [{ n: 'Trois têtes', a: 7, h: 3 }, { n: 'Les têtes repoussent', b: 8, heal: 10 }, { n: 'Quatre gueules', a: 5, h: 4 }, { n: 'Fureur des têtes', s: 2, weak: 1 }] },
+  hydre:    { name: 'Hydre de Lerne', boss: true, hp: [140, 140],
+    moves: [{ n: 'Trois têtes', a: 6, h: 3 }, { n: 'Les têtes repoussent', b: 8, heal: 10 }, { n: 'Quatre gueules', a: 5, h: 4 }, { n: 'Fureur des têtes', s: 2, weak: 1 }] },
   spectre:  { name: 'Spectre de Naraka', boss: true, hp: [135, 135],
     moves: [{ n: 'Plainte spectrale', weak: 2, vuln: 2 }, { n: 'Toucher glacial', a: 12, poison: 4 }, { n: 'Drain de vie', a: 9, heal: 8 }, { n: 'Hantise', a: 6, h: 3, poison: 2 }] },
   yama:     { name: 'Yama, Roi des Enfers', boss: true, hp: [150, 150],
     moves: [{ n: 'Balance des âmes', b: 20, vuln: 2 }, { n: 'Verdict', a: 19 }, { n: 'Chaînes infernales', a: 5, h: 3, poison: 3 }, { n: 'Sentence', s: 2, weak: 2 }] },
-  apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [140, 140],
-    moves: [{ n: 'Ténèbres', poison: 4, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
+  apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [130, 130],
+    moves: [{ n: 'Ténèbres', poison: 3, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
 };
 
 const ENCOUNTERS = {

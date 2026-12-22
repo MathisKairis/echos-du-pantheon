@@ -2,7 +2,8 @@
 const { openGame, botStep, screenOf, watchBook } = require('./helpers');
 const RUNS = +process.argv[2] || 3, MAX_RUN_STEPS = 2500;
 (async () => {
-  const { browser, page, errors } = await openGame({ width: 1280, height: 800 }, undefined, { hash: '#debug', init: watchBook });
+  const { browser, page, errors } = await openGame({ width: 1280, height: 800 },
+    { shards: 0, earned: 100, runs: 0, wins: 0, bless: {}, speed: 'instant' }, { hash: '#debug', init: watchBook });
   await page.evaluate(() => { __edp.fast = true; }); // pas de vol de carte : bot plus rapide
   const seen = new Set(); const fails = [];
   const chars = ['hoplite', 'pretresse', 'moine', 'samourai']; let runs = 0, steps = 0, act2 = 0, boss2 = 0, runSteps = 0, phs = 0, tutos = 0, books = 0;
