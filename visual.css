@@ -111,3 +111,83 @@
   .title .char em, .title .char span { font-size: 12px; }
   .title .meta-bar, .title .daily { padding: 3px 8px; }
 }
+
+/* Cartes et raretés */
+.card.r-rare .cart { position: relative; overflow: hidden; border-color: #eabf6977; }
+.card.r-rare .cart::after {
+  content: ''; position: absolute; inset: -50%; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, #fff2bd55 49%, #ffffff15 53%, transparent 62%);
+  animation: cardGleam 4s ease-in-out infinite;
+}
+.card.r-rare { box-shadow: 0 0 0 1px #eabf69, 0 0 14px #eabf6940, 0 4px 10px #000b; }
+@keyframes cardGleam { 0%, 45% { transform: translateX(-65%); } 75%, 100% { transform: translateX(65%); } }
+
+/* Impacts, soins et protection */
+#visual-impacts { position: fixed; inset: 0; pointer-events: none; z-index: 16; overflow: hidden; }
+.impact-ring {
+  position: absolute; width: var(--size); height: var(--size); border-radius: 50%;
+  border: 3px solid #ffc67a; box-shadow: 0 0 18px #ff9a4c99, inset 0 0 12px #ff9a4c77;
+  animation: impactRing .5s ease-out forwards;
+}
+.impact-ring.shield { border-color: #8edaff; box-shadow: 0 0 18px #6cb8f099, inset 0 0 12px #6cb8f077; }
+.impact-ring.heal { border-color: #9af4a5; box-shadow: 0 0 18px #7ad66f99; }
+.impact-ring.curse { border-color: #c08af0; box-shadow: 0 0 18px #c08af099; }
+@keyframes impactRing {
+  from { opacity: .9; transform: translate(-50%, -50%) scale(.25); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+.chain-indicator {
+  position: absolute; top: 10px; left: 12px; z-index: 3; pointer-events: none;
+  color: #eabf69; font-size: 13px; letter-spacing: .06em;
+  background: #1d1424dd; border: 1px solid #a47746; border-radius: 6px; padding: 4px 9px;
+}
+.chain-indicator b { font-size: 20px; color: #ffe3a2; }
+
+/* Apparitions et réveil des gardiens */
+.cinema-intro {
+  position: fixed; inset: 0; z-index: 35; pointer-events: none; display: grid; place-items: center;
+  background: radial-gradient(ellipse, #5c25475c, #100a16c9);
+  animation: cinemaFade 1.5s ease both;
+}
+.cinema-intro span {
+  color: #ffda84; font-family: 'Press Start 2P', monospace; font-size: clamp(16px, 3vw, 36px);
+  text-align: center; padding: 16px 8%; text-shadow: 3px 3px #44232d, 0 0 20px #f0c05a88;
+  border-block: 2px solid #eabf6988;
+}
+.cinema-intro.phase { background: radial-gradient(ellipse, #963c5e70, #160b20aa); }
+@keyframes cinemaFade { 0%, 100% { opacity: 0; } 18%, 72% { opacity: 1; } }
+.combat.awakened::before { filter: sepia(.25) hue-rotate(315deg) saturate(1.4); }
+.combat.awakened .foe.boss .unit { filter: drop-shadow(0 0 12px #e5538777); }
+.combat.boss-apophis { --boss-glow: #8e58e8; }
+.combat.boss-hydre { --boss-glow: #38c8ae; }
+.combat.boss-yama { --boss-glow: #ed6b43; }
+.combat.boss-spectre { --boss-glow: #81a9ff; }
+.combat.boss .foe.boss .unit { filter: drop-shadow(0 0 9px var(--boss-glow, #eabf69)); }
+.combat.boss.awakened .foe.boss .unit { filter: drop-shadow(0 0 18px var(--boss-glow, #eabf69)); }
+
+/* Carte et récompenses */
+.map-screen .map::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(120deg, transparent 35%, #c4a4e014 50%, transparent 65%);
+  background-size: 240% 100%; animation: mistDrift 12s ease-in-out infinite alternate;
+}
+.map line.open { animation: pathLight 1.8s linear infinite; }
+.mnode.can { box-shadow: 0 0 14px #eabf6977; }
+@keyframes mistDrift { to { background-position: 100% 0; } }
+@keyframes pathLight { to { stroke-dashoffset: -18; } }
+.reward-seal {
+  color: #ffdc8a; font-size: 44px; line-height: 1; text-shadow: 0 0 20px #eabf69;
+  animation: sealReveal .7s ease-out both;
+}
+.reward-chest { width: 72px; height: 58px; object-fit: contain; margin: auto; }
+.reward .choices .card { animation: rewardReveal .45s ease-out both; }
+.reward .choices .card:nth-child(2) { animation-delay: .08s; }
+.reward .choices .card:nth-child(3) { animation-delay: .16s; }
+@keyframes sealReveal { from { opacity: 0; transform: scale(.3) rotate(-35deg); } to { opacity: 1; transform: none; } }
+@keyframes rewardReveal { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.r-rare .cart::after, .map-screen .map::after, .map line.open,
+  .reward-seal, .reward .choices .card { animation: none; }
+  #visual-impacts, .cinema-intro { display: none; }
+}

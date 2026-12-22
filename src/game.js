@@ -427,6 +427,7 @@
 
   function startCombat(ids, kind) {
     if (kind === 'boss') SFX.play('boss');
+    if (kind === 'boss') VisualEffects.cinema(ENEMIES[ids[0]].name.split(',')[0]);
     floaters.length = 0;
     // Montée en puissance (SCALING) et Ascension ; le boss n'a que les effets d'Ascension
     const S = SCALING, A = ascParams(run.asc), k = Math.max(0, run.floor + ACTS[run.act].scaleBase - S.from);
@@ -437,7 +438,7 @@
         dmgMul: d.boss ? 1 : (1 + k * S.dmg) * A.dmgMul, mi: d.elite || d.boss ? 0 : rnd(0, d.moves.length - 1), intent: null };
     });
     const P = { uid: 'p', isPlayer: true, name: CHARACTERS[run.char].name, block: 0, st: {}, get hp() { return run.hp; }, set hp(v) { run.hp = v; }, get maxHp() { return run.maxHp; } };
-    C = { kind, enemies, P, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
+    C = { kind, enemies, P, chain: 0, awakened: false, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
       // Animations : on ne rejoue que ce qui change d'un rendu à l'autre
       shown: new Set(), hpShown: {}, died: {}, shake: 0, pAnim: false };
     if (hasRelic('egide')) P.block += 6;
@@ -526,6 +527,7 @@
 
   function startTurn() {
     C.turn++;
+    C.chain = 0;
     if (C.turn > 1) C.P.block = 0;
     tickPoison(C.P);
     if (checkEnd()) return;
@@ -550,6 +552,7 @@
     C.energy -= cost;
     C.hand = C.hand.filter(x => x.uid !== c.uid);
     run.stats.cards++; run.stats.played[c.id] = (run.stats.played[c.id] || 0) + 1;
+    C.chain++;
     curCard = c;
     C.pAnim = d.type === 'attaque'; // élan du héros au rendu qui suit
     d.play(G, cval(c), target);
@@ -668,7 +671,8 @@
     const bg = C.kind === 'boss' ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
     const playable = C.hand.some(c => ccost(c) <= C.energy);
     app.innerHTML = `${hud()}
-      <div class="screen combat ${C.kind} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
+      <div class="screen combat ${C.kind} ${C.kind === 'boss' ? 'boss-' + C.enemies[0].id : ''} ${C.kind === 'boss' && C.enemies.some(e => e.hp > 0 && e.hp <= e.maxHp / 2) ? 'awakened' : ''} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
+        ${C.chain >= 2 ? `<div class="chain-indicator" aria-hidden="true"><b>×${C.chain}</b> Enchaînement</div>` : ''}
         <div class="arena">
           <div class="ent player ${C.pAnim ? 'lunge' : ''}" style="${breath('p')}" data-uid="p">
             <div class="intent-space"></div>
@@ -707,6 +711,10 @@
         ${C.sel ? `<div class="hint">Choisissez une cible pour <b>${esc(cname(C.sel))}</b> · clic droit, Échap ou appui long pour annuler</div>` : ''}
       </div>`;
     bindHud();
+    if (C.kind === 'boss' && !C.awakened && C.enemies.some(e => e.hp > 0 && e.hp <= e.maxHp / 2)) {
+      C.awakened = true;
+      VisualEffects.cinema('Le gardien s’éveille', 'phase');
+    }
     document.getElementById('btn-end').addEventListener('click', endTurn);
     document.getElementById('pile-draw').addEventListener('click', () => deckModal('Pioche (ordre caché)', [...C.draw].sort(() => 0), null));
     document.getElementById('pile-disc').addEventListener('click', () => deckModal('Défausse', C.discard, null));
@@ -803,6 +811,7 @@
       s.className = 'floater ' + f.cls; s.textContent = f.text;
       s.style.animationDelay = (k * 0.1) + 's';
       const n = f.n || 0, u = host.querySelector('.unit')?.getBoundingClientRect();
+      if (u) VisualEffects.impact(u, f.cls === 'blk' ? 'shield' : f.cls === 'heal' ? 'heal' : f.cls === 'poi' ? 'curse' : 'hit', n);
       if (f.cls === 'dmg' && n >= 15) s.classList.add('big');
       host.appendChild(s);
       if (f.cls === 'dmg' || f.cls === 'poi') host.classList.add('hurt');
@@ -887,7 +896,7 @@
     if (relic) loot.push(`<div class="loot-item">${spr('relic_' + relic, 'relic-ico')} <b>${esc(RELICS[relic].name)}</b><small>${esc(RELICS[relic].desc)}</small></div>`);
     if (potion) loot.push(`<div class="loot-item">${spr('potion_' + potion, 'relic-ico')} <b>${esc(POTIONS[potion].name)}</b><small>${esc(POTIONS[potion].desc)}</small></div>`);
     app.innerHTML = `${hud()}<div class="screen reward">
-      <h2>Victoire !</h2>
+      <div class="reward-seal" aria-hidden="true">${spr('scene_tresor', 'reward-chest')}</div><h2>Victoire !</h2>
       <div class="loot">${loot.join('')}</div>
       <h3>Ajoutez une carte à votre deck</h3>
       <div class="choices">${choices.map(c => cardHtml(c)).join('')}</div>
