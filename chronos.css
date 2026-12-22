@@ -1,0 +1,154 @@
+/* Arène de Chronos — décors plans à profondeur variable. */
+.combat.boss-chronos::before {
+  background: #19152d;
+  animation: none;
+  filter: none;
+  translate: none;
+}
+.boss-chronos .arena::before { display: none; }
+.chronos-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: #211b38;
+}
+.chronos-camera {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.025);
+  transform-origin: 50% 62%;
+}
+.scene-enter .chronos-camera { animation: chronosArrival 1.1s ease-out both; }
+@keyframes chronosArrival {
+  from { transform: scale(1.09); }
+  to { transform: scale(1.025); }
+}
+.chronos-back {
+  position: absolute;
+  inset: 0 0 30%;
+  background: linear-gradient(180deg, #24245535, #43316738 55%, #302744 100%),
+    url('assets/sprites/bg_boss.png') center 18% / cover no-repeat;
+  filter: hue-rotate(320deg) saturate(.85) brightness(1.2);
+  transform: translate(calc(var(--px, 0px) * .35), calc(var(--py, 0px) * .35)) scale(1.045);
+  transition: transform .45s ease-out;
+}
+.chronos-light {
+  position: absolute;
+  inset: 0 0 31%;
+  background:
+    radial-gradient(ellipse at 50% 22%, #ffd98932, transparent 38%),
+    linear-gradient(155deg, transparent 24%, #b8a8ff18 30%, transparent 36%),
+    linear-gradient(205deg, transparent 28%, #ffcf8320 35%, transparent 42%),
+    linear-gradient(180deg, #29245222, transparent 70%, #8b699055);
+}
+.chronos-clock {
+  position: absolute;
+  top: 1%;
+  left: 50%;
+  width: min(24vw, 29vh, 260px);
+  aspect-ratio: 1;
+  background: url('assets/chronos/clock.svg') center / contain no-repeat;
+  filter: drop-shadow(0 0 13px #e4a95780);
+  transform: translate(calc(-50% + var(--px, 0px) * .7), calc(var(--py, 0px) * .7));
+  transition: transform .45s ease-out;
+}
+.scene-enter .chronos-clock { animation: clockArrival .9s ease-out both; }
+@keyframes clockArrival {
+  from { opacity: 0; scale: .72; }
+  to { opacity: 1; scale: 1; }
+}
+.chronos-floor {
+  position: absolute;
+  inset: 59% -2% -2%;
+  background: url('assets/chronos/floor.svg') center / 100% 100% no-repeat;
+  transform: translateX(calc(var(--px, 0px) * 1.1));
+  transition: transform .35s ease-out;
+}
+.chronos-frame {
+  position: absolute;
+  bottom: -1%;
+  width: min(6vw, 80px);
+  height: 73%;
+  background: url('assets/chronos/frame.svg') left bottom / 100% 100% no-repeat;
+  filter: drop-shadow(5px 3px 5px #100d1caa);
+  opacity: .88;
+}
+.chronos-frame.left { left: 0; }
+.chronos-frame.right { right: 0; transform: scaleX(-1); }
+.chronos-motes { position: absolute; inset: 0; }
+.chronos-motes i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 3px;
+  height: 3px;
+  background: #ffe2a0;
+  box-shadow: 0 0 7px 2px #e8ad5b88;
+  animation: chronosMote var(--duration) ease-in-out var(--delay) infinite;
+}
+@keyframes chronosMote {
+  0%, 100% { opacity: .25; transform: translate(0, 0); }
+  50% { opacity: .9; transform: translate(5px, -14px); }
+}
+.boss-chronos .arena > .player, .boss-chronos .arena > .foes { position: relative; z-index: 1; }
+.boss-chronos .ent::before {
+  content: '';
+  position: absolute;
+  bottom: calc(24px + 20px + 15px + 1.1em);
+  left: 5%;
+  width: 90%;
+  height: 13px;
+  border-radius: 50%;
+  background: #100d1ec9;
+  filter: blur(3px);
+  pointer-events: none;
+  z-index: -1;
+}
+.boss-chronos .foe.boss::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 110%;
+  height: var(--u);
+  bottom: calc(24px + 20px + 15px + 1.1em);
+  background: radial-gradient(ellipse, #dfaa5b32, transparent 68%);
+  pointer-events: none;
+}
+.boss-chronos.awakened .chronos-light {
+  background: radial-gradient(ellipse at 50% 22%, #a9eaff55, transparent 44%),
+    linear-gradient(165deg, transparent 24%, #b8a8ff30 32%, transparent 42%);
+}
+.boss-chronos.awakened .chronos-clock { filter: drop-shadow(0 0 20px #9ac9ffb0); }
+.boss-chronos.awakened .chronos-floor { filter: hue-rotate(22deg) brightness(1.15); }
+.boss-chronos .hand .card {
+  box-shadow: 0 5px 0 #30233a, 0 8px 12px #100c19a0, inset 0 1px 0 #ffe4a344;
+}
+@media (max-width: 640px) {
+  .chronos-frame { width: 5vw; opacity: .75; }
+  .chronos-clock { width: min(37vw, 28vh, 180px); }
+  .chronos-floor { inset: 62% -2% -2%; }
+  .chronos-motes i:nth-child(even) { display: none; }
+}
+@media (max-width: 640px) and (hover: none) and (min-height: 501px) {
+  .boss-chronos .hand {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 8px 14px;
+    scrollbar-width: thin;
+    scrollbar-color: #b68b55 #241a2c;
+  }
+  .boss-chronos .hand .card { margin-left: 0; }
+  .boss-chronos .hand .card:hover { transform: none; }
+}
+@media (max-height: 500px) {
+  .chronos-clock { width: min(24vw, 32vh, 160px); }
+  .chronos-frame { height: 64%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chronos-scene *, .chronos-motes i, .scene-enter .chronos-clock, .scene-enter .chronos-camera { animation: none; transition: none; }
+  .chronos-back, .chronos-floor { transform: none; }
+  .chronos-clock { transform: translateX(-50%); }
+}
