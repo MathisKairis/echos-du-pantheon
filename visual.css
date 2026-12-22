@@ -101,6 +101,20 @@
 @media (prefers-reduced-motion: reduce) {
   .temple-emblem { filter: none; }
 }
+
+.patron-select { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; color: var(--gilt); }
+.patron-select select { font: inherit; color: var(--ink); background: #281c30; border: 1px solid var(--bronze); border-radius: 6px; padding: 5px 10px; }
+.patron-select small { color: var(--dim); }
+.codex-box { width: min(850px, 95vw); max-height: 92vh; display: flex; flex-direction: column; align-items: center; }
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; width: 100%; overflow: auto; min-height: 0; }
+.codex-entry { display: flex; flex-direction: column; align-items: center; gap: 5px; background: #211827; border: 1px solid #79563d; border-radius: 8px; padding: 8px; }
+.codex-entry.unknown { color: var(--dim); border-style: dashed; justify-content: center; }
+.codex-art { width: 48px; height: 48px; object-fit: contain; }
+.codex .btn.on, .card.r-legendaire { border-color: #ffda84; box-shadow: 0 0 14px #f0c05a55; }
+#app[data-act="2"] { --accent: #ffe5a0; --stone: #352a40; --mist: #795b47; }
+.combat.boss-chronos { --boss-glow: #ffdc80; }
+.combat.boss-chronos::before { filter: sepia(.35) saturate(1.3); }
+.mnode.t-pact { color: #d3a0ff; }
 @media (max-height: 500px) and (min-width: 641px) {
   .temple-emblem, .temple-kicker, .temple-rule { display: none; }
   .temple-heading { gap: 0; }

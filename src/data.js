@@ -306,7 +306,7 @@ const ACTS = [
 // PV ennemi x (1 + k*hp) ; dégâts des attaques ennemies (champ a) x (1 + k*dmg), arrondi ; combat à 2+ ennemis : PV x duoHp.
 const SCALING = { from: 2, hp: 0.05, dmg: 0.10, duoHp: 0.75 };
 
-// Éclats divins gagnés en fin de partie (16 étages) : floor(étageAbsolu * perFloor) + élites * elite + (victoire ? win + niveauAscension * asc : 0)
+// Éclats divins gagnés en fin de partie : floor(étageAbsolu * perFloor) + élites * elite + (victoire ? win + niveauAscension * asc : 0)
 // Rythme proche d'avant (9 étages, 1 par étage) : ~0.6 par étage.
 const SHARDS = { perFloor: 0.6, elite: 2, win: 10, asc: 2 };
 

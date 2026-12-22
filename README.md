@@ -38,7 +38,7 @@ Le **Grimoire** (bouton en haut de l'écran) explique chaque notion au moment o�
 | **Moine du Lotus** | Himalaya | 78 | Accumule la Sérénité (armure automatique) et l'énergie | 18 Éclats divins |
 | **Samouraï du Soleil levant** | Japon | 84 | Ses coups grandissent avec le nombre de cartes gardées en main | 30 Éclats divins |
 
-### 2 actes, 16 étages
+### 3 actes, 21 étages
 
 Le gardien de chaque acte est tiré au hasard à chaque partie.
 
@@ -46,12 +46,21 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 |---|---|---|
 | **I. Les sables des dieux** | 8 étages + boss | Apophis, Serpent du Chaos · Hydre de Lerne |
 | **II. Le monde des morts** | 6 étages + boss | Yama, Roi des Enfers · Spectre de Naraka |
+| **III. Les cieux de Chronos** | 4 étages + boss | Chronos, Maître du ciel |
+
+### Choix et découvertes
+
+- Choisissez un protecteur divin sur l'écran titre pour obtenir un bonus de combat.
+- Chez le marchand, fusionnez certaines paires de reliques contre de l'or.
+- Les pactes échangent des PV maximum contre de l'or et des Éclats divins.
+- Après l'acte I, chaque héros reçoit sa carte légendaire. Les boss changent d'intentions à mi-vie.
+- Le Codex conserve les cartes, reliques, ennemis et succès découverts au fil des parties.
 
 ### En chiffres
 
-- **65 cartes** (15 Hoplite, 16 Prêtresse, 17 Moine, 15 Samouraï, 2 communes), toutes améliorables à l'autel
-- **24 ennemis** : 14 ennemis normaux, 6 élites et 4 boss
-- **19 reliques**, **5 potions**, **8 événements**
+- **69 cartes**, dont 4 légendaires, améliorables à l'autel
+- **28 ennemis**, dont 5 boss
+- **22 reliques**, dont 3 issues de fusion, **5 potions**, **9 événements**
 - **11 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
 
 <details>
@@ -61,8 +70,9 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 |---|---|
 | Acte I | Harpie, Scarabée géant, Preta affamé, Momie, Satyre, Méduse, Tengu, Chacal des sables, Cobra royal, Lion de Némée |
 | Acte II | Ombre errante, Oni de Naraka, Cerbère, Gashadokuro (et des revenants de l'acte I) |
+| Acte III | Astrel des cieux, Moire céleste, Archonte solaire |
 | Élites | Cyclope, Sphinx, Asura aux six bras, Ammit la Dévoreuse, Minotaure, Gardien des chaudrons (acte II seulement) |
-| Boss | Acte I : Apophis, Serpent du Chaos ou Hydre de Lerne · Acte II : Yama, Roi des Enfers ou Spectre de Naraka |
+| Boss | Acte I : Apophis ou Hydre de Lerne · Acte II : Yama ou Spectre de Naraka · Acte III : Chronos |
 
 </details>
 

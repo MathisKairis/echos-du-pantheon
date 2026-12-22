@@ -51,7 +51,7 @@ async function open(extra = {}, raw = false) {
     const nextBoss = await p.evaluate(() => ENEMIES[__edp.run.boss].name);
     check((await p.textContent('.msg')).includes(nextBoss), '(2) message de transition sans le boss de l\'acte 2');
     await p.click('#ok');
-    check(/Étage\s*9\s*\/\s*16/.test(await p.textContent('.hud-c')), '(2) HUD : ' + await p.textContent('.hud-c'));
+    check(/Étage\s*9\s*\/\s*21/.test(await p.textContent('.hud-c')), '(2) HUD : ' + await p.textContent('.hud-c'));
     check(await p.evaluate(() => __edp.run.relics.length) === before.relics + 1 && await p.evaluate(() => __edp.run.act) === 1, '(2) transition rejouée');
     check(!g.errors.length, '(2) erreurs : ' + g.errors.join(' | '));
     await g.browser.close();
@@ -60,7 +60,7 @@ async function open(extra = {}, raw = false) {
   // 3. Victoire sur Yama : écran de fin, Ascension 1 débloquée, une seule victoire comptée
   {
     const g = await open(), p = g.page;
-    await p.evaluate(() => { __edp.yama(10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; });
+    await p.evaluate(() => { __edp.yama(10); __edp.screen('bossWin'); __edp.debugCombat(['chronos'], 10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; });
     const boss = await p.evaluate(() => __edp.C.kind === 'boss' && ENEMIES[__edp.C.enemies[0].id].boss && ENEMIES[__edp.C.enemies[0].id].name.split(',')[0]);
     check(!!boss, '(3) boss final non lancé');
     await p.evaluate(() => document.querySelector('.hand .card[data-uid="' + __edp.C.hand.find(c => c.id === 'frappe').uid + '"]').click());
@@ -115,7 +115,7 @@ async function open(extra = {}, raw = false) {
     const got = (await meta(p)).shards;
     check(got === want, `(4b) mort étage ${floor + 1} avec ${elites} élite(s) : ${got} Éclats au lieu de ${want}`);
     const txt = await p.textContent('.screen.end');
-    check(txt.includes(`+${got} Éclats`) && txt.includes(`étage ${floor + 1} sur 16`), `(4b) écran de fin incohérent : ${txt.replace(/\s+/g, ' ').slice(0, 160)}`);
+    check(txt.includes(`+${got} Éclats`) && txt.includes(`étage ${floor + 1} sur 21`), `(4b) écran de fin incohérent : ${txt.replace(/\s+/g, ' ').slice(0, 160)}`);
     check(!g.errors.length, '(4b) erreurs : ' + g.errors.join(' | '));
     await g.browser.close();
   }
@@ -124,7 +124,7 @@ async function open(extra = {}, raw = false) {
   {
     const g = await open(), p = g.page;
     await p.click('#btn-daily');
-    const hero = await p.evaluate(() => { __edp.fast = true; __edp.yama(10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; return __edp.run.char; });
+    const hero = await p.evaluate(() => { __edp.fast = true; __edp.yama(10); __edp.screen('bossWin'); __edp.debugCombat(['chronos'], 10); const y = __edp.C.enemies[0]; y.hp = 1; y.block = 0; return __edp.run.char; });
     // Héros du jour quelconque : 1re attaque ciblée de la main (tous les decks n'ont pas « frappe »)
     await p.evaluate(() => document.querySelector('.hand .card[data-uid="' + __edp.C.hand.find(c => CARDS[c.id].type === 'attaque' && CARDS[c.id].target === 'enemy').uid + '"]').click());
     await p.waitForSelector('.screen.end.won', { timeout: 3000 });

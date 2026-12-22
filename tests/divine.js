@@ -1,0 +1,57 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { openGame } = require('./helpers');
+(async () => {
+  const { browser, page, errors } = await openGame(undefined, undefined, { hash: '#debug' });
+  await page.evaluate(() => localStorage.setItem('edp-meta-v1', JSON.stringify({
+    earned: 100, speed: 'instant', book: BOOK.map(p => p.id)
+  })));
+  await page.reload();
+  await page.selectOption('#patron-select', 'anubis');
+  await page.click('.char[data-id=hoplite]');
+  await page.evaluate(() => { __edp.debugCombat(['harpie']); });
+  assert.equal(await page.evaluate(() => __edp.C.enemies[0].st.poison), 2);
+  await page.evaluate(() => { __edp.run.relics.push('trident', 'lyre'); __edp.run.gold = 200; __edp.screen('shop'); });
+  await page.click('.fuse[data-result=accord]');
+  assert.deepEqual(await page.evaluate(() => __edp.run.relics.filter(r => ['trident', 'lyre', 'accord'].includes(r))), ['accord']);
+  await page.evaluate(() => __edp.screen('event', 'serment'));
+  await page.click('.event .choice:first-child');
+  await page.click('#ok');
+  assert.equal(await page.evaluate(() => __edp.run.omen), true);
+  await page.evaluate(() => { __edp.fast = true; __edp.debugCombat(['chronos'], 10); });
+  assert.equal(await page.evaluate(() => __edp.C.enemies[0].st.str), 2);
+  await page.evaluate(() => {
+    const e = __edp.C.enemies[0]; e.hp = Math.floor(e.maxHp / 2) + 1; e.block = 0;
+    __edp.C.energy = 3;
+    document.querySelector('.hand .card.attaque').click();
+  });
+  if (await page.locator('.foe.targetable').count()) await page.locator('.foe.targetable').click();
+  await page.waitForFunction(() => __edp.C.enemies[0].phase === true);
+  await page.evaluate(() => { __edp.screen('bossWin'); });
+  await page.click('#ok');
+  assert.equal(await page.evaluate(() => __edp.run.act), 1);
+  await page.evaluate(() => __edp.screen('pact'));
+  const before = await page.evaluate(() => ({ hp: __edp.run.maxHp, gold: __edp.run.gold }));
+  await page.click('#p-accept');
+  assert.deepEqual(await page.evaluate(() => ({ hp: __edp.run.maxHp, gold: __edp.run.gold, used: __edp.run.pactUsed })),
+    { hp: before.hp - 12, gold: before.gold + 100, used: true });
+  await page.evaluate(() => __edp.screen('pact'));
+  assert.equal(await page.locator('#p-accept').isDisabled(), true);
+  await page.evaluate(() => __edp.screen('bossWin'));
+  await page.click('#ok');
+  assert.equal(await page.evaluate(() => __edp.run.boss), 'chronos');
+  await page.evaluate(() => __edp.debugCombat(['astrel', 'moire', 'archonte']));
+  await page.waitForFunction(() => [...document.querySelectorAll('.foe .unit')].every(i => i.complete && i.naturalWidth > 0));
+  await page.evaluate(() => __edp.screen('bossWin'));
+  assert.equal(await page.locator('.end.won').count(), 1);
+  await page.click('#again');
+  await page.click('#btn-codex');
+  await page.click('[data-kind=enemies]');
+  assert.ok((await page.locator('.codex-grid').innerText()).includes('Archonte solaire'));
+  await page.click('[data-kind=achievements]');
+  assert.ok((await page.locator('.codex-grid').innerText()).includes('Couronne céleste'));
+  await page.click('#codex-close');
+  assert.deepEqual(errors, []);
+  await browser.close();
+  console.log('divine PASS');
+})().catch(e => { console.error(e); process.exitCode = 1; });
