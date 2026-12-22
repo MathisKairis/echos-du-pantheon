@@ -374,3 +374,55 @@ b.gold { color: var(--gold); }
   .foe.dying { opacity: 0; }
   .bar .trail { transition: none; }
 }
+
+/* Présentation des actes et du temple */
+#app { --accent: #f0c05a; --stone: #35243b; --mist: #644252; }
+#app[data-act="1"] { --accent: #bda0ff; --stone: #251e40; --mist: #40336b; }
+#app .title {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 12%, #74503866, transparent 56%),
+    linear-gradient(180deg, #1d1424, #120e17 75%);
+}
+.title::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url('assets/sprites/bg_temple.png') center / cover;
+  opacity: .15; mask-image: linear-gradient(#000, transparent 90%);
+}
+.title .logo { text-shadow: 3px 3px 0 #6a3d1a, 0 0 32px #f0c05a77; }
+.char {
+  background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--c) 22%, transparent), transparent 65%), var(--panel);
+  border-color: color-mix(in srgb, var(--c) 40%, var(--line));
+  box-shadow: inset 0 1px 0 #ffffff16, 0 5px 12px #0005;
+}
+.char:not(.locked):hover { box-shadow: inset 0 1px 0 #ffffff25, 0 8px 26px color-mix(in srgb, var(--c) 35%, transparent); }
+.resume-panel { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px; color: var(--dim); }
+.resume-panel .btn { border-color: var(--gold); color: var(--gold); }
+.act-caption { color: var(--accent); text-transform: uppercase; letter-spacing: .16em; font-weight: 700; margin: 2px 0; }
+.route-options { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-width: 720px; }
+.route-option { flex: 1 1 110px; max-width: 180px; padding: 5px 8px; }
+.route-option b { color: var(--accent); }
+.route-option small { font-size: 12px; line-height: 1.15; }
+#app[data-act] .map {
+  background: radial-gradient(ellipse at top, var(--mist), transparent 70%), var(--stone);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: inset 0 0 24px #0005, 0 4px 18px #0005;
+}
+#app[data-act] .hud { border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+#app[data-act] .combat.boss { box-shadow: inset 0 0 40px #a057aa55; }
+#app[data-act="1"] .combat::before {
+  background: linear-gradient(#0000 50%, #120e17f0 88%), linear-gradient(#36204b88, #130c2b88), var(--scene) center 30% / cover no-repeat;
+}
+.banner.boss-intro {
+  color: #ffda84; text-shadow: 3px 3px 0 #4c2418, 0 0 18px #ff8e4c88;
+  background: linear-gradient(90deg, transparent, #351221ed 20%, #351221ed 80%, transparent);
+}
+.card[role="button"]:focus-visible, button:focus-visible {
+  outline: 3px solid #fff1ae; outline-offset: 3px; z-index: 8;
+}
+.hand .card:focus-visible { transform: translateY(-18px); }
+.btn:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff19, 0 3px 8px #0004; }
+.intent { box-shadow: 0 2px 8px #0009; }
+.screen.reward h2, .screen.end.won h1 { text-shadow: 2px 2px 0 #593619, 0 0 18px #f0c05a55; }
+@media (prefers-reduced-motion: reduce) {
+  .char, .btn { transition: none; }
+}

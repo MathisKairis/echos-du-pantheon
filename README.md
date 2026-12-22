@@ -76,7 +76,7 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 
 | Action | Souris / tactile | Clavier |
 |---|---|---|
-| Jouer une carte | Cliquer la carte, puis la cible | `1` à `9` pour la carte, puis `1` à `9` pour la cible |
+| Jouer une carte | Cliquer la carte, puis la cible | `1` à `9` ou `0` pour la carte, puis le numéro de la cible |
 | Annuler une sélection | Clic droit ou appui long | `Échap` |
 | Finir le tour | Bouton « Fin du tour » | `E` |
 | Feuilleter le Grimoire | Flèches à l'écran | `←` `→`, `Échap` pour fermer |
@@ -103,6 +103,7 @@ Vous pouvez aussi ouvrir directement `index.html` dans le navigateur.
 | `src/data.js` | Toutes les données de jeu : effets, cartes, héros, reliques, ennemis, rencontres, actes, Ascension, événements, potions, Bénédictions |
 | `src/book.js` | Les 12 pages du Grimoire et le moment où chacune s'ouvre |
 | `src/sfx.js` | Sons synthétisés (Web Audio, aucun fichier audio) |
+| `src/rules.js` | Calcul des dégâts et hasard reproductible |
 | `src/game.js` | Moteur : combat, carte du monde, écrans, sauvegarde |
 | `style.css` | Mise en page et animations (s'adapte du téléphone au grand écran) |
 | `assets/sprites/` | Sprites pixel art (héros, ennemis, cartes, reliques, décors) |
@@ -111,6 +112,8 @@ Vous pouvez aussi ouvrir directement `index.html` dans le navigateur.
 | `docs/` | Captures du README, spécifications et plans de développement |
 
 **Sauvegarde.** Tout est stocké dans le `localStorage` du navigateur, sous la clé `edp-meta-v1` : Éclats, Bénédictions, Ascension, réglages, Défi du jour, pages du Grimoire lues. Une sauvegarde abîmée ou ancienne est corrigée au chargement au lieu de bloquer le jeu.
+
+La partie en cours dispose aussi d'un point de reprise sous `edp-run-v1`, enregistré au retour sur la carte après chaque étape résolue. Le bouton « Reprendre la partie » restaure le deck, la carte et le hasard. Une interruption pendant un combat ou un choix reprend au dernier point enregistré.
 
 ## Ajouter du contenu
 
@@ -153,6 +156,7 @@ npm install
 npx playwright install chromium
 npm test            # suite complète, quelques minutes
 npm run test:long   # 10 parties complètes jusqu'au boss final, environ 15 minutes
+npm run balance -- 2 # deux simulations par héros avec un bot simple
 ```
 
 | Fichier | Ce qu'il vérifie |
@@ -166,6 +170,7 @@ npm run test:long   # 10 parties complètes jusqu'au boss final, environ 15 minu
 | `main.js` | Cartes gardées en main d'un tour à l'autre |
 | `combos.js` | Cartes combo (Réserve de guerre, Contagion, Patience, Dernier souffle) |
 | `boss.js` | Boss tiré au hasard par acte, stable pendant l'acte et identique pour un même Défi du jour |
+| `checkpoint.js`, `status.js` | Reprise, annulation des dépenses et durée des statuts |
 
 Pour déboguer, ajoutez `#debug` à l'adresse du jeu. L'objet `window.__edp` est alors exposé dans la console : `debugCombat(['cyclope'])`, `act2()`, `yama()`…
 
