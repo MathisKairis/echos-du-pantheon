@@ -218,7 +218,7 @@
   }
   function saveCheckpoint() {
     try {
-      if (run && rng.state) localStorage.setItem(RUN_KEY, JSON.stringify({ version: 1, run, seed: runSeed, rng: rng.state(), uidSeq }));
+      if (run && rng.state) localStorage.setItem(RUN_KEY, JSON.stringify({ version: 1, run, seed: runSeed, rng: rng.state(), uidSeq, elapsed: Date.now() - run.stats.start }));
     } catch { /* Le jeu reste jouable sans stockage. */ }
   }
   function clearCheckpoint() { try { localStorage.removeItem(RUN_KEY); } catch { /* stockage indisponible */ } }
@@ -229,6 +229,7 @@
     uidSeq = Math.max(Number(s.uidSeq) || 1, ...run.deck.map(c => (Number(c.uid) || 0) + 1));
     run.node = run.floor >= 0 ? run.map[run.floor]?.[run.node?.i] || null : null;
     if (run.floor >= 0 && !run.node) { run = null; clearCheckpoint(); return showTitle(); }
+    run.stats.start = Date.now() - (Number(s.elapsed) || 0); // durée jouée, sans le temps d'absence
     C = null; busy = false; showMap();
   }
   const hasRelic = id => run.relics.includes(id);
@@ -469,8 +470,8 @@
       if (run.patron === 'anubis') e.st.poison = (e.st.poison || 0) + 2;
       if (hasRelic('accord')) e.st.weak = 2;
       if (run.omen) e.st.str = (e.st.str || 0) + 2;
-      if (hasRelic('canope')) e.st.poison = 2;
-      if (hasRelic('lyre')) e.st.weak = 1;
+      if (hasRelic('canope')) e.st.poison = (e.st.poison || 0) + 2;
+      if (hasRelic('lyre')) e.st.weak = (e.st.weak || 0) + 1;
       if (hasRelic('vajra')) damage(e, 6, null);
       chooseIntent(e);
     });
@@ -632,12 +633,14 @@
     renderCombat();
     banner('Tour ennemi', 'red');
     await pause(500);
+    // Un changement de phase pendant ce tour remplace e.intent : on joue l'action annoncée, la nouvelle attend le tour suivant
+    const announced = new Map(alive().map(e => [e, e.intent]));
     for (const e of alive()) {
       await pause(380);
       e.block = 0;
       tickPoison(e);
       if (e.hp <= 0) { renderCombat(); if (checkEnd()) { busy = false; return; } continue; }
-      const m = e.intent;
+      const m = announced.get(e);
       if (m.b) e.block += m.b;
       if (m.s) e.st.str = (e.st.str || 0) + m.s;
       if (m.heal) { e.hp = Math.min(e.maxHp, e.hp + m.heal); floaters.push({ uid: e.uid, text: `+${m.heal} PV`, cls: 'heal' }); }
@@ -651,7 +654,7 @@
       e.anim = false;
       if (checkEnd()) { busy = false; return; }
     }
-    alive().forEach(chooseIntent);
+    alive().filter(e => e.intent === announced.get(e)).forEach(chooseIntent);
     if (hadVulnerability && C.P.st.vuln) C.P.st.vuln--;
     await pause(300);
     busy = false;
