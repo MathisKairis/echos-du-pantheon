@@ -33,7 +33,8 @@
     const relic = id.startsWith('relic_') && RELICS[id.slice(6)];
     const art = relic?.art ? 'relic_' + relic.art : id;
     const divine = ['card_oracle_leg', 'card_anubis_leg', 'card_lotus_leg', 'card_soleil_leg', 'enemy_chronos', 'enemy_astrel', 'enemy_moire', 'enemy_archonte'].includes(art);
-    const src = divine ? `assets/divine/${art}.svg` : `assets/sprites/${art}.png`;
+    const src = id === 'enemy_chronos' && cls === 'unit' ? 'assets/chronos/warden.svg'
+      : divine ? `assets/divine/${art}.svg` : `assets/sprites/${art}.png`;
     return `<img class="spr ${cls}" src="${src}" alt="" data-id="${id}" onerror="window.sprFail(this)">`;
   };
   window.sprFail = img => {
@@ -701,10 +702,13 @@
     const P = C.P;
     const bg = C.kind === 'boss' ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
     const playable = C.hand.some(c => ccost(c) <= C.energy);
+    const chronos = C.kind === 'boss' && C.enemies[0]?.id === 'chronos';
+    const handScroll = chronos ? app.querySelector('.hand')?.scrollLeft || 0 : 0;
     app.innerHTML = `${hud()}
       <div class="screen combat ${C.kind} ${C.kind === 'boss' ? 'boss-' + C.enemies[0].id : ''} ${C.kind === 'boss' && C.enemies.some(e => e.hp > 0 && (e.phase || e.hp <= e.maxHp / 2)) ? 'awakened' : ''} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
         ${C.chain >= 2 ? `<div class="chain-indicator" aria-hidden="true"><b>×${C.chain}</b> Enchaînement</div>` : ''}
         <div class="arena">
+          ${chronos ? VisualEffects.chronosScene(!C.chronosShown) : ''}
           <div class="ent player ${C.pAnim ? 'lunge' : ''}" style="${breath('p')}" data-uid="p">
             <div class="intent-space"></div>
             ${spr('hero_' + run.char, 'unit')}
@@ -729,7 +733,7 @@
               <b>${C.energy}</b><small>/ ${C.maxEnergy}</small></div>
             <button class="pile" id="pile-draw" ${tipAttr('Pioche : cartes restantes. Clic pour voir.')}>🂠 <b>${C.draw.length}</b><small>Pioche</small></button>
           </div>
-          <div class="hand">${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
+          <div class="hand" ${chronos ? 'aria-label="Main de cartes"' : ''}>${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
             .replace('<div class="cost">', `<div class="key">${(i + 1) % 10}</div><div class="cost">`)).join('')}</div>
           <div class="side">
             <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E).<br>Vos cartes non jouées restent en main ; au tour suivant, vous complétez jusqu\'à 5 cartes.')}>Fin du tour</button>
@@ -741,6 +745,8 @@
         </div>
         ${C.sel ? `<div class="hint">Choisissez une cible pour <b>${esc(cname(C.sel))}</b> · clic droit, Échap ou appui long pour annuler</div>` : ''}
       </div>`;
+    if (chronos) C.chronosShown = true;
+    if (chronos) app.querySelector('.hand').scrollLeft = handScroll;
     bindHud();
     if (C.kind === 'boss' && !C.awakened && C.enemies.some(e => e.hp > 0 && e.hp <= e.maxHp / 2)) {
       C.awakened = true;

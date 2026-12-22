@@ -23,6 +23,12 @@ Entre les combats, vous choisissez votre chemin sur une carte à embranchements 
 
 Le **Grimoire** (bouton en haut de l'écran) explique chaque notion au moment où vous la découvrez. Vous pouvez le rouvrir à tout moment.
 
+### Arène 2,5D de Chronos
+
+Le combat final utilise des calques de décor, un sol en perspective, une horloge et des éléments de premier plan. La souris déplace légèrement les plans. Les impacts animent la caméra et la seconde phase modifie l'éclairage. Le réglage système de réduction des animations est respecté. Sur écran tactile étroit, la main de cartes défile horizontalement dans cette arène.
+
+Cette présentation concerne actuellement Chronos. Les règles et les autres arènes restent inchangées.
+
 | Choix du héros | Carte du monde | Boss final |
 |---|---|---|
 | ![Écran titre](docs/images/titre.png) | ![Carte à embranchements](docs/images/carte.png) | ![Yama, Roi des Enfers](docs/images/boss.png) |
