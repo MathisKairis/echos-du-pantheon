@@ -1244,7 +1244,12 @@
     const dh = dailyHero(), db = meta.daily?.date === today() ? meta.daily : null;
     app.innerHTML = `<div class="screen title">
       ${readCheckpoint() ? '<div class="resume-panel"><button class="btn big" id="resume-run">▶ Reprendre la partie</button><small>Reprise au dernier choix terminé.</small></div>' : ''}
-      <h1 class="logo">Échos du Panthéon</h1>
+      <div class="temple-heading">
+        <div class="temple-emblem" aria-hidden="true"><img src="assets/pantheon-mark.svg" alt=""></div>
+        <div class="temple-kicker">Chroniques mythologiques</div>
+        <h1 class="logo">Échos du Panthéon</h1>
+        <div class="temple-rule" aria-hidden="true"></div>
+      </div>
       <p class="tag">Un deckbuilder rogue-like où s'affrontent les mythes du monde entier.</p>
       <h3>Choisissez votre héros</h3>
       <div class="chars">${Object.entries(CHARACTERS).map(([id, ch]) => {
