@@ -2,6 +2,6 @@
   "name": "edp-tests",
   "private": true,
   "devDependencies": { "playwright": "1.49.1" },
-  "scripts": { "test": "node smoke.js && node book-data.js && node book.js && node qa-book.js && node layout.js && node juice.js && node confort.js && node rejouabilite.js && node combos.js && node main.js && node boss.js && node checkpoint.js && node status.js && node visual-effects.js",
+  "scripts": { "test": "node smoke.js && node book-data.js && node book.js && node qa-book.js && node layout.js && node juice.js && node confort.js && node rejouabilite.js && node combos.js && node main.js && node boss.js && node checkpoint.js && node status.js && node visual-effects.js && node divine.js",
     "test:long": "node smoke.js 10", "balance": "node balance.js" }
 }

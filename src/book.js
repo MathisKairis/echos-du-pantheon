@@ -6,9 +6,9 @@
  */
 const BOOK = [
   { id: 'quete', title: 'Ta quête', art: ['enemy_apophis'], trigger: 'map',
-    html: "Tu dois traverser <b>8 étages</b> du Panthéon, puis vaincre le <b>gardien du Panthéon</b> au 9e (<b>Apophis</b>, le Serpent du Chaos, ou l'<b>Hydre de Lerne</b> : il est tiré au hasard à chaque partie). Mais ce n'est pas fini : les portes des Enfers s'ouvrent ensuite sur <b>6 étages de plus</b>, jusqu'au gardien des Enfers : <b>Yama</b>, Roi des Enfers, ou le <b>Spectre de Naraka</b>.<br>Si tes PV tombent à 0, la partie s'arrête : tu recommences, mais tu gardes des Éclats divins." },
+    html: "Traverse les <b>8 étages</b> du Panthéon et vaincs <b>Apophis</b> ou l'<b>Hydre de Lerne</b>. Les Enfers t'attendent ensuite sur <b>6 étages</b>, avec <b>Yama</b> ou le <b>Spectre de Naraka</b> comme gardien. Enfin, gravis les <b>4 étages</b> des cieux pour affronter <b>Chronos</b>.<br>Si tes PV tombent à 0, tu recommences en conservant tes Éclats divins." },
   { id: 'chemin', title: 'Le chemin', art: ['scene_autel', 'npc_marchand', 'scene_tresor'], trigger: 'map',
-    html: "Choisis ta route vers le haut : tu ne peux aller que vers les cases <b>reliées</b> à la tienne.<br>⚔ Combat, ☠ Élite (plus dur, relique garantie), 🔥 Autel (repos), ⚖ Marchand, ? Oracle, ◈ Trésor, ♛ Boss." },
+    html: "Choisis ta route vers le haut : tu ne peux aller que vers les cases <b>reliées</b> à la tienne.<br>⚔ Combat, ☠ Élite (plus dur, relique garantie), 🔥 Autel (repos), ⚖ Marchand, ? Oracle, ◈ Trésor, ☾ Pacte, ♛ Boss." },
   { id: 'cartes', title: 'Jouer des cartes', art: ['card_frappe'], trigger: 'combat',
     html: "Chaque tour, tu as <b>3 énergie</b> et tu pioches jusqu'à avoir <b>5 cartes</b> en main.<br>Les cartes que tu ne joues pas <b>restent dans ta main</b> pour le tour suivant (10 cartes maximum) : garde celles qui seront utiles plus tard.<br>Le cercle doré en haut à gauche d'une carte indique son coût en énergie. Clique sur une carte pour la jouer (ou touche 1 à 9).<br>Quand tu as fini, clique sur <b>Fin du tour</b> (ou touche E). Survole tout pour avoir une explication." },
   { id: 'ennemi', title: "Lire l'ennemi", art: ['enemy_harpie'], trigger: 'combat',
@@ -22,7 +22,7 @@ const BOOK = [
   { id: 'autel', title: "L'autel", art: ['scene_autel'], trigger: 'rest',
     html: "Un autel te laisse choisir <b>une seule</b> chose :<br>🔥 te soigner de <b>30% de tes PV max</b>, ou améliorer une carte de ton paquet pour la rendre plus forte.<br>Pas bien sûr ? Soigne-toi si tu es blessé, sinon améliore." },
   { id: 'marchand', title: 'Le marchand', art: ['npc_marchand'], trigger: 'shop',
-    html: "Ici tu dépenses ton <b>or</b> : cartes, reliques, potions.<br>Tu peux aussi <b>retirer une carte</b> de ton paquet contre de l'or : très utile pour te débarrasser des cartes faibles.<br>Tu n'es pas obligé d'acheter quoi que ce soit." },
+    html: "Ici tu dépenses ton <b>or</b> : cartes, reliques, potions.<br>Avec certaines paires de reliques, le marchand propose une <b>fusion</b> contre de l'or. Les deux reliques sont consommées.<br>Tu peux aussi <b>retirer une carte</b> de ton paquet contre de l'or. Tu n'es pas obligé d'acheter quoi que ce soit." },
   { id: 'oracle', title: "L'oracle", art: ['event_puits'], trigger: 'event',
     html: "Une rencontre étrange : lis la situation, puis <b>choisis</b> ce que tu fais.<br>Certains choix coûtent des PV ou de l'or mais rapportent gros. D'autres sont sans risque. À toi de voir !" },
   { id: 'tresors', title: 'Reliques et potions', art: ['relic_ankh', 'potion_nectar'], trigger: 'loot',
