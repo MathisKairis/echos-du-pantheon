@@ -21,9 +21,9 @@ const DIVINE = {
 };
 
 Object.assign(RELICS, {
-  accord: { name: 'Accord de la foudre', icon: '✦', art: 'trident', fusion: true, desc: 'Début de combat : +2 Force et 2 Faiblesse aux ennemis.' },
-  aurore: { name: 'Aurore du lotus', icon: '☀', art: 'lotus', fusion: true, desc: 'Début de combat : +2 énergie et 3 armure.' },
-  aile: { name: 'Aile solaire', icon: '☥', art: 'plume', fusion: true, desc: 'Fin de combat : récupérez 8 PV et gagnez 15 or.' },
+  accord: { name: 'Accord de la foudre', icon: '✦', fusion: true, desc: 'Début de combat : +2 Force et 2 Faiblesse aux ennemis.' },
+  aurore: { name: 'Aurore du lotus', icon: '☀', fusion: true, desc: 'Début de combat : +2 énergie et 3 armure.' },
+  aile: { name: 'Aile solaire', icon: '☥', fusion: true, desc: 'Fin de combat : récupérez 8 PV et gagnez 15 or.' },
 });
 Object.assign(CARDS, {
   oracle_leg: { name: 'Égide éternelle', cost: 2, type: 'pouvoir', rarity: 'legendaire', pool: 'hoplite', target: 'self', art: 'oracle_leg',

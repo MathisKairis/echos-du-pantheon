@@ -28,8 +28,9 @@ const VisualEffects = (() => {
       { transform: 'translate(0, 0) scale(1.025)' }
     ], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
+  // Renvoie true si l'annonce est affichée
   function cinema(name, kind = 'boss') {
-    if (reduced()) return;
+    if (reduced()) return false;
     document.querySelectorAll('.cinema-intro').forEach(el => el.remove());
     const el = document.createElement('div');
     el.className = 'cinema-intro ' + kind;
@@ -39,6 +40,7 @@ const VisualEffects = (() => {
     el.appendChild(label);
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1500);
+    return true;
   }
   function impact(rect, kind, strength = 1) {
     if (!rect || reduced()) return;

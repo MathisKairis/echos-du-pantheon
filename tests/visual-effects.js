@@ -17,6 +17,20 @@ const { openGame } = require('./helpers');
   });
   await page.waitForFunction(() => !__edp.busy);
   await page.waitForFunction(() => document.querySelector('.combat.awakened'));
+  // Une seule annonce de boss à la fois, et aucune en vitesse « instantané »
+  const intro = async speed => {
+    await page.evaluate(speed => {
+      localStorage.setItem('edp-meta-v1', JSON.stringify({ earned: 100, speed, book: BOOK.map(p => p.id) }));
+      localStorage.removeItem('edp-run-v1');
+    }, speed);
+    await page.reload();
+    return page.evaluate(() => {
+      __edp.debugCombat(['apophis'], 5, 'boss');
+      return [document.querySelectorAll('.cinema-intro').length, document.querySelectorAll('.banner').length];
+    });
+  };
+  assert.deepEqual(await intro('normal'), [1, 0]);
+  assert.deepEqual(await intro('instant'), [0, 1]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => VisualEffects.cinema('Test'));
   assert.equal(await page.locator('.cinema-intro:visible').count(), 0);
