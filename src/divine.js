@@ -1,6 +1,8 @@
 'use strict';
 // Contenu des royaumes et des rencontres divines.
 const DIVINE = {
+  // PV max sacrifiés pour un protecteur : chacun économise environ 2 à 3 PV par combat (simulation, acte I)
+  patronCost: 10,
   patrons: {
     athena: { name: 'Athéna', icon: '✧', desc: '+5 armure au début de chaque combat.' },
     anubis: { name: 'Anubis', icon: '☥', desc: 'Applique 2 Malédiction à chaque ennemi au début du combat.' },

@@ -31,7 +31,7 @@ Cette présentation concerne actuellement Chronos. Les règles et les autres ar�
 
 | Choix du héros | Carte du monde | Boss final |
 |---|---|---|
-| ![Écran titre](docs/images/titre.png) | ![Carte à embranchements](docs/images/carte.png) | ![Yama, Roi des Enfers](docs/images/boss.png) |
+| ![Écran titre](docs/images/titre.png) | ![Carte à embranchements](docs/images/carte.png) | ![Chronos, Maître du ciel](docs/images/boss.png) |
 
 ## Contenu
 
@@ -56,7 +56,7 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 
 ### Choix et découvertes
 
-- Choisissez un protecteur divin sur l'écran titre pour obtenir un bonus de combat.
+- Choisissez un protecteur divin sur l'écran titre : un bonus à chaque combat, contre 10 PV max.
 - Chez le marchand, fusionnez certaines paires de reliques contre de l'or.
 - Les pactes échangent des PV maximum contre de l'or et des Éclats divins.
 - Après l'acte I, chaque héros reçoit sa carte légendaire. Les boss changent d'intentions à mi-vie.
