@@ -306,5 +306,10 @@
   "label": "enemy_archonte",
   "asset_id": "f783a669-f787-4d32-aabf-6e0683d28932",
   "sha12": "100e9a840fb2"
+ },
+ {
+  "label": "enemy_chronos",
+  "asset_id": "fb765251-7552-4c27-add2-f1914ee5c034",
+  "sha12": "b8215944a184"
  }
 ]

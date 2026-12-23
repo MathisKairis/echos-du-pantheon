@@ -16,12 +16,13 @@ const { openGame } = require('./helpers');
       assert.equal(await page.locator('.chronos-scene').getAttribute('aria-hidden'), 'true');
       assert.equal(await page.locator('.chronos-scene').evaluate(e => getComputedStyle(e).pointerEvents), 'none');
       const loaded = await page.evaluate(async () => Promise.all(
-        ['clock', 'floor', 'frame', 'warden'].map(name => new Promise(resolve => {
+        ['clock', 'floor', 'frame'].map(name => new Promise(resolve => {
           const img = new Image(); img.onload = () => resolve(true); img.onerror = () => resolve(false);
           img.src = 'assets/chronos/' + name + '.svg';
         }))
       ));
       assert.ok(loaded.every(Boolean), 'Tous les calques doivent charger');
+      await page.waitForFunction(() => document.querySelector('.e-chronos img.unit')?.naturalWidth > 0, null, { timeout: 5000 });
       await page.waitForTimeout(1700);
       if (process.env.CHRONOS_SHOTS) {
         await page.screenshot({ path: path.join(process.env.CHRONOS_SHOTS, 'chronos-' + viewport.width + '.png') });
