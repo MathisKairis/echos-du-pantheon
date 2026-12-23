@@ -291,5 +291,20 @@
   "label": "hero_samourai",
   "sha12": "60c1283e23ba",
   "note": "fourni par l'utilisateur (généré sur un autre compte SpriteCook), réduit à 124 px de haut"
+ },
+ {
+  "label": "enemy_astrel",
+  "asset_id": "8cd20188-9e35-479f-b8a4-c2301a804f9c",
+  "sha12": "6d3ef121cbea"
+ },
+ {
+  "label": "enemy_moire",
+  "asset_id": "327c8138-d1b7-47bc-857c-8c1ed9c09198",
+  "sha12": "e880e15819eb"
+ },
+ {
+  "label": "enemy_archonte",
+  "asset_id": "f783a669-f787-4d32-aabf-6e0683d28932",
+  "sha12": "100e9a840fb2"
  }
 ]

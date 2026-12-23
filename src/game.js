@@ -32,7 +32,7 @@
   const spr = (id, cls = '') => {
     const relic = id.startsWith('relic_') && RELICS[id.slice(6)];
     const art = relic?.art ? 'relic_' + relic.art : id;
-    const divine = ['card_oracle_leg', 'card_anubis_leg', 'card_lotus_leg', 'card_soleil_leg', 'enemy_chronos', 'enemy_astrel', 'enemy_moire', 'enemy_archonte'].includes(art);
+    const divine = ['card_oracle_leg', 'card_anubis_leg', 'card_lotus_leg', 'card_soleil_leg', 'enemy_chronos'].includes(art);
     const src = id === 'enemy_chronos' && cls === 'unit' ? 'assets/chronos/warden.svg'
       : divine ? `assets/divine/${art}.svg` : `assets/sprites/${art}.png`;
     return `<img class="spr ${cls}" src="${src}" alt="" data-id="${id}" onerror="window.sprFail(this)">`;
