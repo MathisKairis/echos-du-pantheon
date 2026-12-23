@@ -84,7 +84,6 @@
 .bottom { border-top: 2px solid var(--bronze); background: linear-gradient(#261b2d, #110d17); }
 .hand .card, .choices .card {
   border-radius: 9px; border-bottom-width: 4px;
-  background-image: linear-gradient(160deg, #ffffff10, transparent 40%, #0003);
 }
 .card .cart { background: radial-gradient(ellipse, #ffffff14, #0005); border: 1px solid #ffffff15; }
 .card .cost { box-shadow: 0 2px 6px #0009; }
@@ -205,3 +204,24 @@
   .reward-seal, .reward .choices .card { animation: none; }
   #visual-impacts, .cinema-intro { display: none; }
 }
+
+/* Décor discret derrière les écrans hors combat, propre à chaque acte */
+#app { --decor: url('assets/sprites/bg_temple.png'); }
+#app[data-act="1"] { --decor: url('assets/sprites/bg_elite.png'); }
+#app[data-act="2"] { --decor: url('assets/sprites/bg_boss.png'); }
+.map-screen, .shop, .rest, .event, .reward, .msg, .end {
+  background: radial-gradient(ellipse at 50% 35%, #120e17a8, #120e17ee 75%), var(--decor) center / cover no-repeat;
+  image-rendering: pixelated;
+}
+#app[data-act="2"] .combat:not(.boss)::before {
+  background: linear-gradient(#0000 50%, #120e17f0 88%), linear-gradient(#5a4a8a55, #e0b06a22), var(--scene) center 30% / cover no-repeat;
+}
+.pact-screen .btn { margin-top: 10px; }
+.codex-box { gap: 10px; }
+.codex-box p { margin: 0; }
+.codex-art { width: 64px; height: 64px; }
+/* Hors combat, une carte grandit avec son texte au lieu de le laisser déborder */
+.choices .card { height: auto; min-height: calc(var(--cw) * 1.4); }
+.shop-item .card { flex-grow: 1; } /* prix alignés */
+.card.r-legendaire { background: linear-gradient(#5b4422, #1f1610 70%); }
+.card.r-legendaire .ctype { letter-spacing: 0; white-space: nowrap; }

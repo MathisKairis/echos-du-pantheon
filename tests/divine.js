@@ -51,6 +51,20 @@ const { openGame } = require('./helpers');
   await page.click('[data-kind=achievements]');
   assert.ok((await page.locator('.codex-grid').innerText()).includes('Couronne céleste'));
   await page.click('#codex-close');
+  // Codex complet : chaque carte, relique, ennemi et succès a son image
+  await page.evaluate(() => {
+    const m = JSON.parse(localStorage.getItem('edp-meta-v1'));
+    m.seen = { cards: Object.keys(CARDS), relics: Object.keys(RELICS), enemies: Object.keys(ENEMIES), achievements: DIVINE.achievements.map(a => a.id) };
+    localStorage.setItem('edp-meta-v1', JSON.stringify(m));
+  });
+  await page.reload();
+  await page.click('#btn-codex');
+  for (const kind of ['cards', 'relics', 'enemies', 'achievements']) {
+    await page.click(`[data-kind=${kind}]`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.codex-grid img')].every(i => i.complete));
+    assert.equal(await page.locator('.codex-grid .spr-ph').count(), 0, 'Image manquante : ' + kind);
+  }
+  await page.click('#codex-close');
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('divine PASS');

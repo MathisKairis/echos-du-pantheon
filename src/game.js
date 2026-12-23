@@ -29,13 +29,8 @@
   const tipAttr = html => `data-tip="${esc(html)}"`;
 
   // ---------------------------------------------------------------- Sprites (fallback si le PNG manque)
-  const spr = (id, cls = '') => {
-    const relic = id.startsWith('relic_') && RELICS[id.slice(6)];
-    const art = relic?.art ? 'relic_' + relic.art : id;
-    const divine = ['card_oracle_leg', 'card_anubis_leg', 'card_lotus_leg', 'card_soleil_leg'].includes(art);
-    const src = divine ? `assets/divine/${art}.svg` : `assets/sprites/${art}.png`;
-    return `<img class="spr ${cls}" src="${src}" alt="" data-id="${id}" onerror="window.sprFail(this)">`;
-  };
+  const spr = (id, cls = '') =>
+    `<img class="spr ${cls}" src="assets/sprites/${id}.png" alt="" data-id="${id}" onerror="window.sprFail(this)">`;
   window.sprFail = img => {
     const id = img.dataset.id, d = document.createElement('div');
     let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
@@ -442,7 +437,6 @@
 
   function startCombat(ids, kind) {
     if (kind === 'boss') SFX.play('boss');
-    if (kind === 'boss') VisualEffects.cinema(ENEMIES[ids[0]].name.split(',')[0]);
     floaters.length = 0;
     // Montée en puissance (SCALING) et Ascension ; le boss n'a que les effets d'Ascension
     const S = SCALING, A = ascParams(run.asc), k = Math.max(0, run.floor + ACTS[run.act].scaleBase - S.from);
@@ -457,6 +451,7 @@
     C = { kind, enemies, P, chain: 0, awakened: false, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
       // Animations : on ne rejoue que ce qui change d'un rendu à l'autre
       shown: new Set(), hpShown: {}, died: {}, shake: 0, pAnim: false };
+    if (kind === 'boss' && meta.speed !== 'instant') C.cinema = VisualEffects.cinema(ENEMIES[ids[0]].name.split(',')[0]);
     if (hasRelic('egide')) P.block += 6;
     if (hasRelic('mala')) P.st.serenity = 2;
     if (hasRelic('trident')) P.st.str = 1;
@@ -572,7 +567,8 @@
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
     const intro = C.turn === 1 && { boss: `${ENEMIES[run.boss].name.split(',')[0]} s'éveille !`, elite: 'Élite !' }[C.kind];
     renderCombat();
-    banner(intro || 'Votre tour', intro ? (C.kind === 'boss' ? 'boss-intro' : 'red') : 'gold');
+    // L'annonce plein écran du boss suffit, sauf si le Grimoire l'a masquée
+    if (C.turn > 1 || !C.cinema || book) banner(intro || 'Votre tour', intro ? (C.kind === 'boss' ? 'boss-intro' : 'red') : 'gold');
   }
 
   async function playCard(c, target) {
@@ -702,7 +698,7 @@
   function renderCombat() {
     hideTip(); // l'élément survolé/touché va disparaître
     const P = C.P;
-    const bg = C.kind === 'boss' ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
+    const bg = C.kind === 'boss' || run.act === 2 ? 'bg_boss' : C.kind === 'elite' ? 'bg_elite' : 'bg_temple';
     const playable = C.hand.some(c => ccost(c) <= C.energy);
     const chronos = C.kind === 'boss' && C.enemies[0]?.id === 'chronos';
     const handScroll = chronos ? app.querySelector('.hand')?.scrollLeft || 0 : 0;
@@ -752,7 +748,7 @@
     bindHud();
     if (C.kind === 'boss' && !C.awakened && C.enemies.some(e => e.hp > 0 && e.hp <= e.maxHp / 2)) {
       C.awakened = true;
-      VisualEffects.cinema('Le gardien s’éveille', 'phase');
+      if (meta.speed !== 'instant') VisualEffects.cinema('Le gardien s’éveille', 'phase');
     }
     document.getElementById('btn-end').addEventListener('click', endTurn);
     document.getElementById('pile-draw').addEventListener('click', () => deckModal('Pioche (ordre caché)', [...C.draw].sort(() => 0), null));
@@ -986,7 +982,7 @@
   function showPact() {
     const available = !run.pactUsed && run.maxHp > 20;
     app.innerHTML = `${hud()}<div class="screen event pact-screen">
-      <div class="reward-seal">☾</div><h2>Pacte des ombres</h2>
+      ${spr('scene_pacte', 'scene')}<h2>Pacte des ombres</h2>
       <p class="story">Une voix propose de graver votre nom dans le destin.</p>
       <button class="btn big" id="p-accept" ${available ? '' : 'disabled'}>Accepter le pacte<small>−12 PV max · +100 or · +2 Éclats en fin de partie</small></button>
       <button class="btn" id="p-leave">Refuser</button></div>`;
@@ -1021,7 +1017,7 @@
         <h3>Reliques, potions & services</h3>
         <div class="row">
           ${recipes.map(r => `<button class="btn ware fuse" data-result="${r.result}" ${run.gold < r.cost ? 'disabled' : ''}>
-            <span>✦ Fusionner</span><b>${esc(RELICS[r.result].name)}</b><small>${r.parts.map(p => esc(RELICS[p].name)).join(' + ')} · ● ${r.cost}</small></button>`).join('')}
+            ${spr('relic_' + r.result, 'ware-ico')}<span>✦ Fusionner</span><b>${esc(RELICS[r.result].name)}</b><small>${r.parts.map(p => esc(RELICS[p].name)).join(' + ')} · ● ${r.cost}</small></button>`).join('')}
           ${relics.map((s, k) => `<button class="btn ware relic-buy ${s.sold ? 'sold' : ''}" data-k="${k}" ${s.sold || run.gold < s.price ? 'disabled' : ''} ${tipAttr(esc(RELICS[s.r].desc))}>
             ${spr('relic_' + s.r, 'ware-ico')}<span>${esc(RELICS[s.r].name)}</span><b>● ${s.price}</b></button>`).join('')}
           ${pots.map((s, k) => `<button class="btn ware pot-buy ${s.sold ? 'sold' : ''}" data-k="${k}" ${s.sold || run.gold < s.price ? 'disabled' : ''} ${tipAttr(esc(POTIONS[s.p].desc))}>
@@ -1398,10 +1394,10 @@
         <div class="row">${Object.entries(catalogs).map(([id, [name]]) => `<button class="btn small ${id === kind ? 'on' : ''}" data-kind="${id}">${name}</button>`).join('')}</div>
         <p>${label} · ${found.length} / ${Object.keys(catalog).length}</p>
         <div class="codex-grid">${Object.entries(catalog).map(([id, item]) => {
-          if (!found.includes(id)) return '<div class="codex-entry unknown">◇<small>À découvrir</small></div>';
+          if (!found.includes(id)) return `<div class="codex-entry unknown">◇<small>${kind === 'achievements' ? `<b>${esc(item.name)}</b><br>${esc(item.desc)}` : 'À découvrir'}</small></div>`;
           const art = kind === 'cards' ? 'card_' + (item.art || id) : kind === 'relics' ? 'relic_' + id : kind === 'enemies' ? 'enemy_' + (item.art || id) : '';
           const desc = typeof item.desc === 'function' ? item.desc(item.v) : item.desc || '';
-          return `<div class="codex-entry">${art ? spr(art, 'codex-art') : '🏆'}<b>${esc(item.name)}</b><small>${esc(desc)}</small></div>`;
+          return `<div class="codex-entry">${art ? spr(art, 'codex-art') : spr('scene_trophee', 'codex-art')}<b>${esc(item.name)}</b><small>${esc(desc)}</small></div>`;
         }).join('')}</div><button class="btn" id="codex-close">Fermer</button></div>`;
       modal.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => render(b.dataset.kind));
       modal.querySelector('#codex-close').onclick = close;
