@@ -9,6 +9,7 @@ const { openGame } = require('./helpers');
   await page.reload();
   await page.selectOption('#patron-select', 'anubis');
   await page.click('.char[data-id=hoplite]');
+  assert.deepEqual(await page.evaluate(() => [__edp.run.hp, __edp.run.maxHp]), [80, 80], 'Offrande au protecteur : -10 PV max');
   await page.evaluate(() => { __edp.debugCombat(['harpie']); });
   assert.equal(await page.evaluate(() => __edp.C.enemies[0].st.poison), 2);
   await page.evaluate(() => { __edp.run.relics.push('trident', 'lyre'); __edp.run.gold = 200; __edp.screen('shop'); });

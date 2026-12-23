@@ -247,8 +247,9 @@
     const ch = CHARACTERS[charId], A = ascParams(asc), bless = daily ? {} : meta.bless;
     runSeed = daily || `${Date.now()}-${Math.random()}`;
     rng = seeded(runSeed);
-    const maxHp = Math.round((ch.hp + 4 * (bless.vigueur || 0)) * A.maxHpMul);
-    run = { char: charId, asc, daily, patron: daily ? null : patronSel, omen: false, pactUsed: false, act: 0, maxHp, hp: maxHp, gold: 99 + 25 * (bless.tresor || 0), deck: ch.deck.map(id => mkCard(id)),
+    const patron = daily ? null : patronSel;
+    const maxHp = Math.round((ch.hp + 4 * (bless.vigueur || 0)) * A.maxHpMul) - (patron ? DIVINE.patronCost : 0);
+    run = { char: charId, asc, daily, patron, omen: false, pactUsed: false, act: 0, maxHp, hp: maxHp, gold: 99 + 25 * (bless.tresor || 0), deck: ch.deck.map(id => mkCard(id)),
       relics: [], potions: A.startPotion ? ['nectar'] : [], floor: -1, node: null, map: null, elites: 0, kills: 0, combats: 0,
       stats: { dealt: 0, taken: 0, cards: 0, played: {}, gold: 0, start: Date.now() } }; // stats : écran de fin uniquement
     run.map = genMap();
@@ -1329,7 +1330,7 @@
       <label class="patron-select">Protecteur divin
         <select id="patron-select"><option value="">Sans protecteur</option>
           ${Object.entries(DIVINE.patrons).map(([id, p]) => `<option value="${id}" ${patronSel === id ? 'selected' : ''}>${p.icon} ${p.name}</option>`).join('')}
-        </select><small>${patronSel ? esc(DIVINE.patrons[patronSel].desc) : 'Choisissez un bonus pour cette partie.'}</small>
+        </select><small>${patronSel ? `${esc(DIVINE.patrons[patronSel].desc)} −${DIVINE.patronCost} PV max.` : `Bonus en combat contre ${DIVINE.patronCost} PV max.`}</small>
       </label>
       <div class="chars">${Object.entries(CHARACTERS).map(([id, ch]) => {
         const ok = unlocked(id);
@@ -1415,7 +1416,7 @@
   function showRules() {
     message('Comment jouer', `
       <b>But</b> : traverser les trois actes et vaincre Chronos dans les cieux. Chaque gardien dévoile de nouvelles intentions à mi-vie.<br><br>
-      <b>Protecteurs</b> : choisissez un dieu au temple pour un bonus de combat. Le Défi du jour se joue sans protecteur.<br><br>
+      <b>Protecteurs</b> : choisissez un dieu au temple pour un bonus à chaque combat, contre ${DIVINE.patronCost} PV max. Le Défi du jour se joue sans protecteur.<br><br>
       <b>Forgeron</b> : le marchand peut fusionner certaines paires de reliques contre de l'or. Les pactes sacrifient des PV max pour de l'or et des Éclats.<br><br>
       <b>Carte</b> : choisissez votre chemin entre combats, élites (relique garantie), autels, marchands et rencontres.<br><br>
       <b>Combat</b> : vos cartes non jouées restent en main et, chaque tour, vous complétez votre main jusqu'à 5 cartes. Vous avez 3 <b class="kw k-energy">énergie</b>.
