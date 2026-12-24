@@ -57,6 +57,7 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 ### Choix et découvertes
 
 - Choisissez un protecteur divin sur l'écran titre : un bonus à chaque combat, contre 10 PV max.
+- Jouez une carte en cliquant dessus, ou en la **glissant sur un ennemi** (sur votre héros pour l'armure et les pouvoirs).
 - En combat, **glissez une carte sur une autre** : certaines paires fusionnent (1 énergie) en une carte plus puissante, jusqu'à la fin du combat. 16 recettes à découvrir, 4 par héros.
 - Chez le marchand, fusionnez certaines paires de reliques contre de l'or.
 - Les pactes échangent des PV maximum contre de l'or et des Éclats divins.

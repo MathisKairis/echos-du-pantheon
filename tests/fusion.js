@@ -34,7 +34,7 @@ const meta = page => page.evaluate(() => { localStorage.setItem('edp-meta-v1', J
     };
     await drag('parade', 'frappe');
     assert.deepEqual(await hand(p), ['frappe', 'lance+', 'parade', 'parade'], 'Paire sans recette : rien ne change, la carte n’est pas jouée');
-    assert.equal(await p.locator('.dragging, .fuse-ok').count(), 0);
+    assert.equal(await p.locator('.dragging, .fuse-ok, .drop-ok, .ghost').count(), 0);
     const energy = await p.evaluate(() => __edp.C.energy);
     await drag('lance', 'frappe', 'glisser.png');
     assert.deepEqual(await hand(p), ['estoc+', 'parade', 'parade'], 'Fusion améliorée si une des deux cartes l’est');
@@ -45,6 +45,27 @@ const meta = page => page.evaluate(() => { localStorage.setItem('edp-meta-v1', J
     await p.locator('.card.r-fusion').click();
     await p.waitForFunction(hp => __edp.C.enemies[0].hp === hp - 22, hp, { timeout: 3000 });
     assert.deepEqual(await p.evaluate(() => __edp.run.deck.map(c => c.id)), ['lance', 'frappe', 'parade', 'parade'], 'Le deck garde les cartes d’origine');
+
+    // Glisser sur un personnage joue la carte ; lâcher ailleurs, ou sur la mauvaise cible, ne fait rien
+    await p.evaluate(() => { __edp.run.deck = ['frappe', 'parade', 'parade'].map((id, k) => ({ id, up: false, uid: 9100 + k })); __edp.debugCombat(['cyclope', 'sphinx'], 3); });
+    await p.waitForTimeout(1400);
+    const onto = async (id, sel, shot) => {
+      const from = await at(p, id), b = await p.locator(sel).boundingBox();
+      await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move(b.x + b.width / 2, b.y + b.height * .6, { steps: 10 });
+      if (shot && SHOTS) await p.waitForTimeout(200), await p.screenshot({ path: path.join(SHOTS, shot) });
+      await p.mouse.up(); await p.waitForTimeout(500);
+    };
+    const state = () => p.evaluate(() => { const C = __edp.C; return { hand: C.hand.length, block: C.P.block, hurt: C.enemies.map(e => e.maxHp - e.hp) }; });
+    const s0 = await state();
+    await onto('frappe', '.ent.player'); await onto('frappe', '.hud');
+    assert.deepEqual(await state(), s0, 'Attaque lâchée hors d’un ennemi : rien');
+    await onto('frappe', '.foe[data-uid=e1]', 'viser.png');
+    assert.deepEqual((await state()).hurt, [0, 6], 'L’ennemi visé est touché, pas l’autre');
+    await onto('parade', '.ent.player');
+    assert.equal((await state()).block, s0.block + 5);
+    await p.evaluate(() => { __edp.C.energy = 0; });
+    await onto('parade', '.ent.player');
+    assert.equal((await state()).hand, 1, 'Sans énergie, la carte reste en main');
 
     // Sans énergie : refus expliqué, cartes intactes
     await start(p, ['lance', 'frappe']); await p.evaluate(() => { __edp.C.energy = 0; }); await p.keyboard.press('f');
@@ -118,6 +139,17 @@ const meta = page => page.evaluate(() => { localStorage.setItem('edp-meta-v1', J
       await touch('touchEnd'); await p.waitForTimeout(100);
       assert.deepEqual(await hand(p), ['estoc', 'parade', 'parade', 'parade'], 'Fusion au doigt' + (boss ? ' contre Chronos' : ''));
     }
+    assert.deepEqual(g.errors, []);
+    // Contre Chronos, au doigt, jusqu'au boss
+    await p.evaluate(() => { __edp.C.energy = 3; __edp.C.enemies[0].block = 0; });
+    const b = await p.locator('.e-chronos .unit').boundingBox();
+    await p.locator('.card.r-fusion').scrollIntoViewIfNeeded();
+    const f = await at(p, 'estoc'), t = [b.x + b.width / 2, b.y + b.height / 2];
+    await touch('touchStart', f);
+    for (let k = 1; k <= 10; k++) await touch('touchMove', [f[0] + (t[0] - f[0]) * k / 10, f[1] + (t[1] - f[1]) * k / 10]);
+    if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'doigt-viser.png') });
+    await touch('touchEnd');
+    await p.waitForFunction(() => __edp.C.enemies[0].hp === __edp.C.enemies[0].maxHp - 16, null, { timeout: 3000 });
     assert.deepEqual(g.errors, []);
   } finally { await g.browser.close(); }
   console.log('fusion PASS');
