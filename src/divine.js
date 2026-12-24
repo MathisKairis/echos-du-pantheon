@@ -45,9 +45,9 @@ Object.assign(ENEMIES, {
     moves: [{ n: 'Fil du destin', vuln: 2 }, { n: 'Coupe du fil', a: 13 }, { n: 'Trame', poison: 3, b: 6 }] },
   archonte: { name: 'Archonte solaire', elite: true, hp: [70, 76],
     moves: [{ n: 'Couronne', s: 2, b: 10 }, { n: 'Fléau solaire', a: 19 }, { n: 'Rafale', a: 7, h: 2 }] },
-  chronos: { name: 'Chronos, Maître du ciel', boss: true, hp: [185, 185],
-    moves: [{ n: 'Heure suspendue', b: 18, weak: 1 }, { n: 'Cercle solaire', a: 18 }, { n: 'Marée des âges', a: 5, h: 3 }],
-    phaseMoves: [{ n: 'Temps brisé', s: 2, vuln: 1 }, { n: 'Éclipse', a: 7, h: 3 }, { n: 'Retour des siècles', heal: 12, b: 10 }] },
+  chronos: { name: 'Chronos, Maître du ciel', boss: true, hp: [200, 200],
+    moves: [{ n: 'Heure suspendue', b: 18, weak: 1 }, { n: 'Cercle solaire', a: 22 }, { n: 'Marée des âges', a: 6, h: 3 }],
+    phaseMoves: [{ n: 'Temps brisé', s: 2, vuln: 1 }, { n: 'Éclipse', a: 8, h: 3 }, { n: 'Retour des siècles', heal: 12, b: 10 }] },
 });
 // Les gardiens existants dévoilent de nouvelles intentions à mi-vie.
 ENEMIES.apophis.phaseMoves = [{ n: 'Éclipse profonde', s: 2 }, { n: 'Nuit éternelle', a: 7, h: 3 }];

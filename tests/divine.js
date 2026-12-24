@@ -19,6 +19,13 @@ const { openGame } = require('./helpers');
   await page.click('.event .choice:first-child');
   await page.click('#ok');
   assert.equal(await page.evaluate(() => __edp.run.omen), true);
+  // Aucun événement ne doit bloquer la partie, même ruiné et presque mort
+  assert.deepEqual(await page.evaluate(() => EVENTS.filter(ev => {
+    Object.assign(__edp.run, { gold: 0, hp: 1, omen: true });
+    __edp.screen('event', ev.id);
+    return !document.querySelector('.event .choice:not(:disabled)');
+  }).map(ev => ev.id)), [], 'Événement sans issue');
+  await page.evaluate(() => { __edp.run.hp = __edp.run.maxHp; }); // le serment reste actif pour la suite
   await page.evaluate(() => { __edp.fast = true; __edp.debugCombat(['chronos'], 10); });
   assert.equal(await page.evaluate(() => __edp.C.enemies[0].st.str), 2);
   await page.evaluate(() => {
