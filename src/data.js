@@ -276,7 +276,7 @@ const ENEMIES = {
     moves: [{ n: 'Plainte spectrale', weak: 2, vuln: 2 }, { n: 'Toucher glacial', a: 12, poison: 4 }, { n: 'Drain de vie', a: 9, heal: 8 }, { n: 'Hantise', a: 6, h: 3, poison: 2 }] },
   yama:     { name: 'Yama, Roi des Enfers', boss: true, hp: [150, 150],
     moves: [{ n: 'Balance des âmes', b: 20, vuln: 2 }, { n: 'Verdict', a: 19 }, { n: 'Chaînes infernales', a: 5, h: 3, poison: 3 }, { n: 'Sentence', s: 2, weak: 2 }] },
-  apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [130, 130],
+  apophis:  { name: 'Apophis, Serpent du Chaos', boss: true, hp: [145, 145],
     moves: [{ n: 'Ténèbres', poison: 3, b: 15 }, { n: 'Morsure', a: 20 }, { n: 'Constriction', a: 6, h: 3 }, { n: 'Éclipse', s: 3, weak: 2 }] },
 };
 

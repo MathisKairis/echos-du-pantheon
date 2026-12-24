@@ -846,49 +846,62 @@
     if (el) burst(el.getBoundingClientRect(), 22, 'soul', 190);
     if (isNew) { VisualEffects.flash('gold'); toast(`✦ Fusion découverte : <b>${esc(cname(made))}</b>`); }
   }
-  let drag = null; // { uid, el, x, y, id, on }
+  let drag = null; // { uid, el, ghost, x, y, id }
   const handCard = uid => C?.hand.find(c => c.uid === uid);
-  // Carte compatible sous le pointeur ; la plus proche si plusieurs se recouvrent
+  const cardEl = c => app.querySelector(`.hand .card[data-uid="${c.uid}"]`);
+  // Où lâcher la carte pour la jouer : un ennemi (attaque, effet sur tous) ou le héros (le reste)
+  const playTargets = c => (cdef(c).target === 'self' ? [C.P] : alive());
+  const entEl = t => app.querySelector(`.ent[data-uid="${t.uid}"]`);
+  // Cible sous le pointeur : { card } à fusionner ou { ent } à viser ; la plus proche si plusieurs se recouvrent
   function dropTarget(e) {
     const c = handCard(drag.uid);
-    if (!c) return null;
-    return partners(c).map(x => ({ x, r: app.querySelector(`.hand .card[data-uid="${x.uid}"]`).getBoundingClientRect() }))
-      .filter(({ r }) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom)
-      .sort((p, q) => Math.abs(p.r.left + p.r.width / 2 - e.clientX) - Math.abs(q.r.left + q.r.width / 2 - e.clientX))[0]?.x || null;
+    if (!c) return {};
+    const under = (list, elOf, top) => list.map(x => ({ x, r: elOf(x).getBoundingClientRect() }))
+      .filter(({ r }) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - top && e.clientY <= r.bottom)
+      .sort((p, q) => Math.abs(p.r.left + p.r.width / 2 - e.clientX) - Math.abs(q.r.left + q.r.width / 2 - e.clientX))[0]?.x;
+    const card = under(partners(c), cardEl, 20);
+    return card ? { card } : { ent: under(playTargets(c), entEl, 0) };
   }
   function endDrag() {
-    if (drag?.on) {
-      drag.el.classList.remove('dragging'); drag.el.style.translate = '';
-      app.querySelectorAll('.fuse-ok').forEach(el => el.classList.remove('fuse-ok', 'fuse-over'));
-    }
+    drag?.ghost?.remove();
+    app.querySelectorAll('.dragging, .fuse-ok, .drop-ok').forEach(el => el.classList.remove('dragging', 'fuse-ok', 'drop-ok', 'drop-over'));
     drag = null;
   }
   document.addEventListener('pointerdown', e => {
     const el = e.button === 0 && !drag && C && !busy && !C.over && !document.querySelector('.modal') && e.target.closest?.('.hand .card');
-    if (el) drag = { uid: +el.dataset.uid, el, x: e.clientX, y: e.clientY, scroll: el.parentElement.scrollLeft, max: el.parentElement.scrollWidth - el.parentElement.clientWidth, id: e.pointerId, on: false };
+    if (el) drag = { uid: +el.dataset.uid, el, x: e.clientX, y: e.clientY, id: e.pointerId };
   });
   document.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.el.isConnected) return endDrag(); // main redessinée entre-temps
-    const h = drag.el.parentElement;
-    if (drag.on) h.scrollLeft = Math.min(drag.max, h.scrollLeft + (e.clientX > innerWidth - 45 ? 16 : e.clientX < 45 ? -16 : 0)); // main défilante (Chronos, téléphone)
-    const dx = e.clientX - drag.x + h.scrollLeft - drag.scroll, dy = e.clientY - drag.y;
-    if (!drag.on) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, c = handCard(drag.uid);
+    if (!drag.ghost) {
       if (Math.hypot(dx, dy) < 12) return;
-      drag.on = true; hideTip(); drag.el.classList.add('dragging');
-      partners(handCard(drag.uid)).forEach(x => app.querySelector(`.hand .card[data-uid="${x.uid}"]`).classList.add('fuse-ok'));
+      hideTip();
+      // Copie posée sur la page : la main défilante (Chronos, téléphone) couperait la carte
+      const r = drag.el.getBoundingClientRect(), g = drag.ghost = drag.el.cloneNode(true);
+      g.classList.add('flying', 'ghost');
+      Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: drag.el.offsetWidth + 'px', height: drag.el.offsetHeight + 'px', fontSize: getComputedStyle(drag.el).fontSize });
+      document.body.appendChild(g);
+      drag.el.classList.add('dragging');
+      partners(c).forEach(x => cardEl(x).classList.add('fuse-ok'));
+      if (ccost(c) <= C.energy) playTargets(c).forEach(t => entEl(t).classList.add('drop-ok'));
     }
-    drag.el.style.translate = `${dx}px ${dy}px`;
-    const over = dropTarget(e);
-    app.querySelectorAll('.fuse-ok').forEach(el => el.classList.toggle('fuse-over', +el.dataset.uid === over?.uid));
+    drag.el.parentElement.scrollLeft += e.clientX > innerWidth - 45 ? 16 : e.clientX < 45 ? -16 : 0;
+    drag.ghost.style.translate = `${dx}px ${dy}px`;
+    const { card, ent } = dropTarget(e), over = card ? cardEl(card) : ent && entEl(ent);
+    drag.ghost.classList.toggle('aim', !!ent); // rétrécie pour laisser voir la cible
+    app.querySelectorAll('.fuse-ok, .drop-ok').forEach(el => el.classList.toggle('drop-over', el === over));
   });
   document.addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const moved = drag.on && drag.el.isConnected, a = handCard(drag.uid), b = moved ? dropTarget(e) : null;
+    const moved = drag.ghost && drag.el.isConnected, c = handCard(drag.uid), { card, ent } = moved ? dropTarget(e) : {};
     endDrag();
     if (!moved) return;
     swallow = true; setTimeout(() => { swallow = false; }, 50); // le clic qui suit ne doit pas jouer la carte
-    if (b) fuseCards(a, b);
+    if (card) fuseCards(c, card);
+    else if (ent && ccost(c) > C.energy) toast('Pas assez d\'énergie');
+    else if (ent) playCard(c, cdef(c).target === 'enemy' ? ent : null);
   });
   document.addEventListener('pointercancel', endDrag);
   app.addEventListener('dragstart', e => e.preventDefault()); // pas de glisser natif des images
@@ -1534,6 +1547,7 @@
       <b>Combat</b> : vos cartes non jouées restent en main et, chaque tour, vous complétez votre main jusqu'à 5 cartes. Vous avez 3 <b class="kw k-energy">énergie</b>.
       Les ennemis affichent leur <b>prochaine action</b> : anticipez !
       L'<b class="kw k-block">armure</b> absorbe les dégâts mais disparaît au tour suivant.<br><br>
+      <b>Jouer une carte</b> : cliquez dessus, ou glissez-la sur un ennemi (sur votre héros pour l'armure et les pouvoirs).<br><br>
       <b>Fusion</b> : en combat, glissez une carte sur une autre (touche F au clavier). Pour ${FUSION_COST} énergie, certaines paires créent une carte plus puissante, jusqu'à la fin du combat. Le Codex garde les recettes trouvées.<br><br>
       <b>Entre les combats</b> : ajoutez des cartes, améliorez-les, trouvez reliques et potions.<br><br>
       <b>Raccourcis</b> : 1-9 jouer une carte · E fin du tour · Échap, clic droit ou appui long annuler.<br><br>

@@ -259,11 +259,15 @@
 /* Sprite animé par bandes (sprite-motion.js) : il respire déjà, pas d'étirement CSS en plus */
 .unit.warp { animation-name: none; }
 
-/* Fusion de cartes : glisser une carte sur une autre */
+/* Glisser une carte : sur une autre pour fusionner, sur un personnage pour la jouer */
+.ent.drop-ok .unit { filter: drop-shadow(0 0 7px #7fe9d6) drop-shadow(0 6px 4px #000a); }
+.ent.drop-over .unit { filter: drop-shadow(0 0 14px #fff) brightness(1.25); }
 .hand .card { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.hand .card.dragging { z-index: 20; cursor: grabbing; transition: none; pointer-events: none; transform: scale(1.08) rotate(3deg); }
+.hand .card.dragging { opacity: .3; }
+.card.ghost { cursor: grabbing; transform: scale(1.08) rotate(3deg); transition: transform .12s, opacity .12s; }
+.card.ghost.aim { transform: scale(.55) rotate(3deg); opacity: .8; }
 .hand .card.fuse-ok { box-shadow: 0 0 0 3px #7fe9d6, 0 0 22px #7fe9d6aa; }
-.hand .card.fuse-over { transform: translateY(-14px) scale(1.1); box-shadow: 0 0 0 4px #fff, 0 0 34px #7fe9d6; }
+.hand .card.drop-over { transform: translateY(-14px) scale(1.1); box-shadow: 0 0 0 4px #fff, 0 0 34px #7fe9d6; }
 .hand .card.fusible::before { content: '✦'; position: absolute; right: .3em; top: .15em; z-index: 1; font-size: 1.5em; line-height: 1; color: #7fe9d6; text-shadow: 0 0 8px #7fe9d6, 0 0 2px #000; animation: fuseHint 1.6s ease-in-out infinite; }
 @keyframes fuseHint { 50% { opacity: .35; } }
 .hand .card.fused { animation: fused .55s cubic-bezier(.2, 1.5, .4, 1) backwards; }
