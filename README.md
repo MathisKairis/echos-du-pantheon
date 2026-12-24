@@ -57,10 +57,11 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 ### Choix et découvertes
 
 - Choisissez un protecteur divin sur l'écran titre : un bonus à chaque combat, contre 10 PV max.
+- En combat, **glissez une carte sur une autre** : certaines paires fusionnent (1 énergie) en une carte plus puissante, jusqu'à la fin du combat. 16 recettes à découvrir, 4 par héros.
 - Chez le marchand, fusionnez certaines paires de reliques contre de l'or.
 - Les pactes échangent des PV maximum contre de l'or et des Éclats divins.
 - Après l'acte I, chaque héros reçoit sa carte légendaire. Les boss changent d'intentions à mi-vie.
-- Le Codex conserve les cartes, reliques, ennemis et succès découverts au fil des parties.
+- Le Codex conserve les cartes, fusions, reliques, ennemis et succès découverts au fil des parties.
 
 ### En chiffres
 
@@ -117,6 +118,7 @@ Vous pouvez aussi ouvrir directement `index.html` dans le navigateur.
 |---|---|
 | `index.html` | Page unique ; charge les scripts dans l'ordre ci-dessous |
 | `src/data.js` | Toutes les données de jeu : effets, cartes, héros, reliques, ennemis, rencontres, actes, Ascension, événements, potions, Bénédictions |
+| `src/fusion.js` | Recettes de fusion et cartes créées |
 | `src/book.js` | Les 12 pages du Grimoire et le moment où chacune s'ouvre |
 | `src/sfx.js` | Sons synthétisés (Web Audio, aucun fichier audio) |
 | `src/rules.js` | Calcul des dégâts et hasard reproductible |
