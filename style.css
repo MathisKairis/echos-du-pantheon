@@ -139,11 +139,6 @@ b.gold { color: var(--gold); }
 /* Respiration : étirement vertical depuis les pieds ; durée et phase propres à chaque entité (--bd, --bp posés en JS) */
 .unit { transform-origin: 50% 100%; animation: idle var(--bd, 2.6s) ease-in-out var(--bp, 0s) infinite; }
 @keyframes idle { 50% { transform: scaleY(1.03); } }
-/* Boss : un mouvement propre à chacun (durée dans BOSS_MOVE, game.js) ; Apophis et Yama gardent une respiration lente */
-.e-spectre .unit { animation-name: haunt; }
-@keyframes haunt { 50% { transform: translateY(-12px); opacity: .62; } }
-.e-hydre .unit { animation-name: sway; }
-@keyframes sway { 25% { transform: translateX(-4px) scaleY(1.02); } 75% { transform: translateX(4px) scaleY(.99); } }
 .foe.targetable { cursor: crosshair; }
 .foe.targetable .unit { filter: drop-shadow(0 0 6px var(--red)) drop-shadow(0 6px 4px #000a); }
 .foe.targetable:hover .unit { filter: drop-shadow(0 0 12px var(--red)) brightness(1.15); }

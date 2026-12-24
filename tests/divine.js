@@ -42,7 +42,7 @@ const { openGame } = require('./helpers');
   await page.click('#ok');
   assert.equal(await page.evaluate(() => __edp.run.boss), 'chronos');
   await page.evaluate(() => __edp.debugCombat(['astrel', 'moire', 'archonte']));
-  await page.waitForFunction(() => [...document.querySelectorAll('.foe .unit')].every(i => i.complete && i.naturalWidth > 0));
+  await page.waitForFunction(() => [...document.querySelectorAll('.foe .unit')].every(i => i.matches('canvas.warp') || (i.complete && i.naturalWidth > 0)));
   await page.evaluate(() => __edp.screen('bossWin'));
   assert.equal(await page.locator('.end.won').count(), 1);
   await page.click('#again');
