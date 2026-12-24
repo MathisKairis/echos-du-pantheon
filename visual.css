@@ -282,3 +282,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .hand .card.fusible::before, .hand .card.fused { animation: none; } }
 #app:has(.combat) ~ .toast { top: 24%; bottom: auto; } /* ne cache pas la main */
+/* Relique à combo qui vient de se déclencher */
+.relic.ping { animation: relicPing .6s ease-out; }
+@keyframes relicPing { 30% { transform: scale(1.7); filter: brightness(1.8) drop-shadow(0 0 8px #ffda84); } }
+@media (prefers-reduced-motion: reduce) { .relic.ping { animation: none; outline: 2px solid #ffda84; } }
