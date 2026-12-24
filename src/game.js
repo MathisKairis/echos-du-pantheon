@@ -718,7 +718,7 @@
           <div class="foes">${C.enemies.map(e => {
             const it = e.hp > 0 ? intentInfo(e) : null;
             return `
-            <div style="--dt:-${dyingFor(e)}ms;${breath(e.uid, BOSS_MOVE[e.id])}" class="ent foe e-${e.id} ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}" ${C.sel && e.hp > 0 ? `role="button" tabindex="0" aria-label="Cibler ${esc(e.name)}"` : ''}>
+            <div style="--dt:-${dyingFor(e)}ms;${breath(e.uid)}" class="ent foe e-${e.id} ${e.hp <= 0 ? (dyingFor(e) >= DIE_MS ? 'dead' : 'dying') : ''} ${C.sel ? 'targetable' : ''} ${e.anim ? 'lunge' : ''} ${ENEMIES[e.id].boss ? 'boss' : ''}" data-uid="${e.uid}" ${C.sel && e.hp > 0 ? `role="button" tabindex="0" aria-label="Cibler ${esc(e.name)}"` : ''}>
               <div class="intent-space">${it ? `<div class="intent" ${tipAttr(it.text)}>${it.html}</div>` : ''}</div>
               ${previewOn(e)}
               ${spr('enemy_' + (ENEMIES[e.id].art || e.id), 'unit')}
@@ -766,6 +766,11 @@
     }));
     app.querySelector('.combat').addEventListener('contextmenu', ev => { ev.preventDefault(); cancelSel(); });
     fitHand();
+    if (!calm() && !window.__edp?.fast) app.querySelectorAll('.ent').forEach(ent => {
+      const key = ent.dataset.uid, unit = ent.querySelector('.unit');
+      if (ent.classList.contains('lunge')) SpriteMotion.attack(key);
+      if (unit) SpriteMotion.attach(unit, key, key === 'p' ? 1 : -1);
+    });
     animateCombat();
     flushFloaters();
     // Page « effets » différée : jamais pendant le tour ennemi (busy), affichée au rendu suivant
@@ -775,10 +780,9 @@
   // Dissolution : un nouveau rendu pendant les 700 ms reprend l'animation où elle en était (animation-delay négatif)
   const DIE_MS = 700;
   // Respiration : durée propre à chaque entité, phase tirée de l'horloge pour ne pas repartir de zéro à chaque rendu
-  const BOSS_MOVE = { spectre: 4.2, hydre: 3, apophis: 4.6, yama: 4.6 };
-  const breath = (uid, dur) => {
+  const breath = uid => {
     let h = 0; for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) % 997;
-    const d = dur || 2.3 + (h % 9) * .13;
+    const d = 2.3 + (h % 9) * .13;
     return `--bd:${d}s;--bp:-${((performance.now() / 1000 + h) % d).toFixed(2)}s`;
   };
   const dyingFor = e => (C.died[e.uid] == null ? 0 : Math.round(performance.now() - C.died[e.uid]));
@@ -859,7 +863,7 @@
       if (u) VisualEffects.impact(u, f.cls === 'blk' ? 'shield' : f.cls === 'heal' ? 'heal' : f.cls === 'poi' ? 'curse' : 'hit', n);
       if (f.cls === 'dmg' && n >= 15) s.classList.add('big');
       host.appendChild(s);
-      if (f.cls === 'dmg' || f.cls === 'poi') host.classList.add('hurt');
+      if (f.cls === 'dmg' || f.cls === 'poi') { host.classList.add('hurt'); SpriteMotion.hurt(f.uid, n); }
       if (u && f.cls === 'dmg') burst(u, Math.min(22, 4 + Math.round(n * .6)), '', 70 + n * 3);
       if (u && f.cls === 'blk') burst(u, 7, 'blue', 50);
       if (f.uid === 'p' && f.cls === 'dmg') VisualEffects.flash('pain', Math.min(1, .35 + n / 30));
