@@ -51,6 +51,17 @@ Object.assign(CARDS, Object.fromEntries(Object.entries({
   satori: { name: 'Satori du sabre', from: ['zen', 'millecoupes'], cost: 2, type: 'attaque', pool: 'samourai', target: 'enemy',
     v: { x: 1, d: 3, h: 7 }, vu: { x: 2, d: 4, h: 7 }, desc: v => `Gagne ${v.x} Force, puis inflige ${v.d} dégâts ${v.h} fois.`,
     play: (g, v, t) => { g.apply(g.player(), 'str', v.x); for (let i = 0; i < v.h; i++) g.hit(t, v.d); } },
+  // ---- Berserker
+  pactesang: { name: 'Pacte de sang', from: ['entaille', 'saignee'], cost: 1, type: 'attaque', pool: 'berserker', target: 'enemy',
+    v: { l: 3, d: 13, m: 7 }, vu: { l: 3, d: 17, m: 7 }, desc: v => `Perdez ${v.l} PV. Inflige ${v.d} dégâts, +1 par 10 PV manquants (max +${v.m}).`,
+    play: (g, v, t) => { g.loseHp(v.l); g.hit(t, v.d + Math.min(v.m, wounds(g))); } },
+  midgard: { name: 'Rempart de Midgard', from: ['rondache', 'runes'], cost: 1, type: 'compétence', pool: 'berserker', target: 'self',
+    v: { b: 14, n: 1 }, vu: { b: 18, n: 1 }, desc: v => `Gagne ${v.b} armure. Pioche ${v.n} carte.`, play: (g, v) => { g.block(v.b); g.draw(v.n); } },
+  meute: { name: 'Meute sauvage', from: ['sanglier', 'loup'], cost: 1, type: 'attaque', pool: 'berserker', target: 'enemy', exhaust: true,
+    v: { d: 24, s: 5 }, vu: { d: 31, s: 6 }, desc: v => `Inflige ${v.d} dégâts. Récupérez ${v.s} PV. Épuisée.`, play: (g, v, t) => { g.hit(t, v.d); g.heal(v.s); } },
+  asgard: { name: "Jugement d'Asgard", from: ['oeilodin', 'thor'], cost: 2, type: 'attaque', pool: 'berserker', target: 'all',
+    v: { d: 27, x: 2 }, vu: { d: 34, x: 2 }, desc: v => `Inflige ${v.d} dégâts et ${v.x} Vulnérable à tous les ennemis.`,
+    play: (g, v) => g.enemies().forEach(e => { g.hit(e, v.d); g.apply(e, 'vuln', v.x); }) },
 }).map(([id, c]) => [id, { ...c, rarity: 'fusion' }])));
 const FUSION_COST = 1; // énergie ; gratuite, la fusion rendait le jeu bien trop facile (simulation : 92 % de victoires contre 75 %)
 const FUSIONS = Object.keys(CARDS).filter(id => CARDS[id].from);

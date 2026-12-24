@@ -226,6 +226,7 @@ b.gold { color: var(--gold); }
 .cart .spr-ph { width: 2.93em; height: 2.93em; }
 .ctype { font-size: .73em; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 2px; }
 .cdesc { font-size: 1em; line-height: 1.25; flex: 1; display: flex; align-items: center; justify-content: center; }
+.cdesc.long { font-size: .87em; line-height: 1.15; } .cdesc.xlong { font-size: .76em; line-height: 1.1; } /* textes longs : tiennent dans la carte */
 .cdesc > * { display: contents; }
 .choices { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
 .choices .card:hover, .card.pickable:hover { transform: translateY(-8px) scale(1.05); transition: transform .15s; box-shadow: 0 0 0 3px var(--gold), 0 8px 20px #000c; }

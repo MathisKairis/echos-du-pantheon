@@ -6,7 +6,7 @@ const RUNS = +process.argv[2] || 3, MAX_RUN_STEPS = 2500;
     { shards: 0, earned: 100, runs: 0, wins: 0, bless: {}, speed: 'instant' }, { hash: '#debug', init: watchBook });
   await page.evaluate(() => { __edp.fast = true; }); // pas de vol de carte : bot plus rapide
   const seen = new Set(); const fails = [];
-  const chars = ['hoplite', 'pretresse', 'moine', 'samourai']; let runs = 0, steps = 0, act2 = 0, boss2 = 0, runSteps = 0, phs = 0, tutos = 0, books = 0;
+  const chars = ['hoplite', 'pretresse', 'moine', 'samourai', 'berserker']; let runs = 0, steps = 0, act2 = 0, boss2 = 0, runSteps = 0, phs = 0, tutos = 0, books = 0;
   while (runs < RUNS && runSteps++ < MAX_RUN_STEPS) {
     steps++;
     const s = await screenOf(page); seen.add(s);

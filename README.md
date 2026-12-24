@@ -35,7 +35,7 @@ Cette présentation concerne actuellement Chronos. Les règles et les autres ar�
 
 ## Contenu
 
-### 4 héros
+### 5 héros
 
 | Héros | Origine | PV | Style de jeu | Déblocage |
 |---|---|---|---|---|
@@ -43,6 +43,7 @@ Cette présentation concerne actuellement Chronos. Les règles et les autres ar�
 | **Prêtresse d'Anubis** | Égypte | 74 | Malédictions qui rongent les ennemis tour après tour | 8 Éclats divins |
 | **Moine du Lotus** | Himalaya | 78 | Accumule la Sérénité (armure automatique) et l'énergie | 18 Éclats divins |
 | **Samouraï du Soleil levant** | Japon | 84 | Ses coups grandissent avec le nombre de cartes gardées en main | 30 Éclats divins |
+| **Berserker d'Odin** | Scandinavie | 76 | Paie ses cartes en PV ; plus il est blessé, plus il frappe fort | 45 Éclats divins |
 
 ### 3 actes, 21 étages
 
@@ -58,7 +59,7 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 
 - Choisissez un protecteur divin sur l'écran titre : un bonus à chaque combat, contre 10 PV max.
 - Jouez une carte en cliquant dessus, ou en la **glissant sur un ennemi** (sur votre héros pour l'armure et les pouvoirs).
-- En combat, **glissez une carte sur une autre** : certaines paires fusionnent (1 énergie) en une carte plus puissante, jusqu'à la fin du combat. 16 recettes à découvrir, 4 par héros.
+- En combat, **glissez une carte sur une autre** : certaines paires fusionnent (1 énergie) en une carte plus puissante, jusqu'à la fin du combat. 20 recettes à découvrir, 4 par héros.
 - Chez le marchand, fusionnez certaines paires de reliques contre de l'or.
 - Les pactes échangent des PV maximum contre de l'or et des Éclats divins.
 - Après l'acte I, chaque héros reçoit sa carte légendaire. Les boss changent d'intentions à mi-vie.
@@ -66,10 +67,10 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 
 ### En chiffres
 
-- **69 cartes**, dont 4 légendaires, améliorables à l'autel
+- **88 cartes**, dont 5 légendaires, améliorables à l'autel
 - **28 ennemis**, dont 5 boss
-- **32 reliques**, dont 3 issues de fusion et 10 à combos (fusion gratuite, carte jouée deux fois, énergie gardée…), **5 potions**, **9 événements**
-- **11 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
+- **33 reliques**, dont 3 issues de fusion et 10 à combos (fusion gratuite, carte jouée deux fois, énergie gardée…), **5 potions**, **9 événements**
+- **12 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
 
 <details>
 <summary>Liste des ennemis</summary>

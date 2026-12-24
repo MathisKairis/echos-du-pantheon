@@ -36,8 +36,11 @@ Object.assign(CARDS, {
     v: { x: 2 }, vu: { x: 3 }, desc: v => `Fin de chaque tour : +${v.x} Sérénité.`, play: (g, v) => g.apply(g.player(), 'zen', v.x) },
   soleil_leg: { name: 'Soleil sans fin', cost: 1, type: 'pouvoir', rarity: 'legendaire', pool: 'samourai', target: 'self', art: 'soleil_leg',
     v: { x: 3 }, vu: { x: 4 }, desc: v => `Gagne ${v.x} Force.`, play: (g, v) => g.apply(g.player(), 'str', v.x) },
+  ragnarok: { name: 'Ragnarök', cost: 1, type: 'pouvoir', rarity: 'legendaire', pool: 'berserker', target: 'self',
+    v: { x: 1, y: 1 }, vu: { x: 2, y: 1 }, desc: v => `Gagne ${v.x} Force. Chaque fois qu'une carte vous coûte des PV : +${v.y} Force.`,
+    play: (g, v) => { g.apply(g.player(), 'str', v.x); g.apply(g.player(), 'rage', v.y); } },
 });
-const LEGENDARY = { hoplite: 'oracle_leg', pretresse: 'anubis_leg', moine: 'lotus_leg', samourai: 'soleil_leg' };
+const LEGENDARY = { hoplite: 'oracle_leg', pretresse: 'anubis_leg', moine: 'lotus_leg', samourai: 'soleil_leg', berserker: 'ragnarok' };
 Object.assign(ENEMIES, {
   astrel: { name: 'Astrel des cieux', hp: [38, 44],
     moves: [{ n: 'Rayon astral', a: 10 }, { n: 'Halo', b: 10, s: 1 }, { n: 'Éclats', a: 4, h: 3 }] },

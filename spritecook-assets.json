@@ -321,5 +321,20 @@
   "label": "sheet_relics_combos",
   "asset_id": "e22c1b4c-2338-441d-9cf7-dca049864e6a",
   "sha12": "93fbdde702a5"
+ },
+ {
+  "label": "hero_berserker",
+  "asset_id": "f420159e-ff62-45fd-8045-6fff126116bb",
+  "sha12": "a63e1bf74d42"
+ },
+ {
+  "label": "sheet_berserker_1",
+  "asset_id": "11c0689c-4ed7-4e48-9a90-14cb8cfad7a5",
+  "sha12": "28eda7e946d3"
+ },
+ {
+  "label": "sheet_berserker_2",
+  "asset_id": "25767887-8909-401b-a35d-391a613c4bd3",
+  "sha12": "3809cd049283"
  }
 ]
