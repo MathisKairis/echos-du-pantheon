@@ -380,6 +380,7 @@ const EVENTS = [
     choices: [
       { label: 'Payer une obole (-30 or, améliorer 2 cartes au hasard)', cond: a => a.run.gold >= 30, do: a => { a.gold(-30); a.upgradeRandom(2); } },
       { label: 'Traverser à la nage (-10 PV, +5 PV max)', cond: a => a.run.hp > 10, do: a => { a.damage(10); a.run.maxHp += 5; } },
+      { label: 'Rebrousser chemin', do: () => {} },
     ] },
 ];
 
