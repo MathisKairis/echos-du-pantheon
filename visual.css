@@ -255,3 +255,6 @@
   .combat.danger::after { opacity: .5; }
   .reward .choices .card.r-rare { animation: none; }
 }
+
+/* Sprite animé par bandes (sprite-motion.js) : il respire déjà, pas d'étirement CSS en plus */
+.unit.warp { animation-name: none; }

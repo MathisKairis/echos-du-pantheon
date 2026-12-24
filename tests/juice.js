@@ -113,7 +113,7 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
   {
     const g = await open({ width: 1280, height: 800 }), p = g.page;
     await p.evaluate(() => __edp.debugCombat(['harpie', 'satyre'], 10));
-    const br = await p.$$eval('.ent .unit', us => us.map(u => ({ name: getComputedStyle(u).animationName, d: getComputedStyle(u.closest('.ent')).getPropertyValue('--bd') })));
+    const br = await p.$$eval('.ent .unit', us => us.map(u => ({ name: u.matches('canvas.warp') ? 'idle' : getComputedStyle(u).animationName, d: getComputedStyle(u.closest('.ent')).getPropertyValue('--bd') })));
     check(br.every(b => b.name === 'idle'), '(5) respiration absente : ' + JSON.stringify(br));
     check(new Set(br.map(b => b.d)).size > 1, '(5) toutes les entités respirent au même rythme');
     // Coup reçu : animation « hurt » dont les ~80 premières ms rendent le sprite blanc
@@ -171,9 +171,14 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
     await p.waitForSelector('.hud-gold.gain', { timeout: 4000 }).catch(() => fails.push('(6) compteur d\'or jamais terminé'));
     check(await gold() === total, '(6) compteur d\'or final faux');
     // Coup reçu, PV bas
+    // Voile de 450 ms : on note son apparition, le guetter depuis le test le raterait sur une machine chargée
+    await p.evaluate(() => {
+      window.__pain = 0;
+      new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.className === 'screen-flash pain') window.__pain++; }))).observe(document.body, { childList: true });
+    });
     await p.evaluate(() => { __edp.debugCombat(['harpie'], 5); __edp.run.hp = 15; __edp.C.enemies[0].intent = { n: 'Test', a: 8 }; __edp.C.P.block = 0; });
     await p.click('#btn-end');
-    await p.waitForSelector('.screen-flash.pain', { state: 'attached', timeout: 3000 }).catch(() => fails.push('(6) pas de voile au coup reçu'));
+    await p.waitForFunction(() => window.__pain === 1, null, { timeout: 5000 }).catch(() => fails.push('(6) pas de voile au coup reçu'));
     check(!!(await p.$('.combat.danger')), '(6) pas d\'alerte PV bas');
     await p.waitForFunction(() => !__edp.busy);
     await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -181,6 +186,29 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
     check(await gold() === await p.evaluate(() => __edp.run.gold), '(6) compteur animé malgré le mouvement réduit');
     check(!(await p.$('.screen-flash')), '(6) éclat malgré le mouvement réduit');
     check(!g.errors.length, '(6) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  // 7. Sprites animés par bandes : le corps bouge, les pieds restent au sol ; image fixe en mouvement réduit
+  {
+    const g = await open({ width: 1280, height: 800 }, {}, () => {
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      window.__rows = {};
+      CanvasRenderingContext2D.prototype.drawImage = function (img, sx, sy, sw, sh, dx, ...r) {
+        if (sx === 0 && this.canvas.dataset.id === 'hero_hoplite') (window.__rows[sy] ||= new Set()).add(dx);
+        return draw.call(this, img, sx, sy, sw, sh, dx, ...r);
+      };
+    }), p = g.page;
+    await p.evaluate(() => __edp.debugCombat(['astrel', 'cobra'], 5));
+    await p.waitForFunction(() => document.querySelectorAll('canvas.unit.warp').length === 3, null, { timeout: 3000 }).catch(() => fails.push('(7) sprites non animés'));
+    await p.waitForTimeout(1500);
+    const rows = await p.evaluate(() => { const k = Object.keys(__rows).map(Number).sort((a, b) => a - b), n = y => __rows[y].size; return { feet: n(k.at(-1)), body: Math.max(...k.map(n)) }; });
+    check(rows.body >= 5, '(7) le corps ne bouge pas : ' + JSON.stringify(rows));
+    check(rows.feet <= 2, '(7) les pieds glissent : ' + JSON.stringify(rows));
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.evaluate(() => __edp.debugCombat(['astrel'], 5));
+    check(!(await p.$('canvas.warp')) && !!(await p.$('.player img.unit')), '(7) sprite animé malgré le mouvement réduit');
+    check(!g.errors.length, '(7) erreurs : ' + g.errors.join(' | '));
     await g.browser.close();
   }
 

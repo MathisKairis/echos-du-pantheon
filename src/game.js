@@ -766,6 +766,11 @@
     }));
     app.querySelector('.combat').addEventListener('contextmenu', ev => { ev.preventDefault(); cancelSel(); });
     fitHand();
+    if (!calm() && !window.__edp?.fast) app.querySelectorAll('.ent').forEach(ent => {
+      const key = ent.dataset.uid, unit = ent.querySelector('.unit');
+      if (ent.classList.contains('lunge')) SpriteMotion.attack(key);
+      if (unit) SpriteMotion.attach(unit, key, key === 'p' ? 1 : -1);
+    });
     animateCombat();
     flushFloaters();
     // Page « effets » différée : jamais pendant le tour ennemi (busy), affichée au rendu suivant
@@ -859,7 +864,7 @@
       if (u) VisualEffects.impact(u, f.cls === 'blk' ? 'shield' : f.cls === 'heal' ? 'heal' : f.cls === 'poi' ? 'curse' : 'hit', n);
       if (f.cls === 'dmg' && n >= 15) s.classList.add('big');
       host.appendChild(s);
-      if (f.cls === 'dmg' || f.cls === 'poi') host.classList.add('hurt');
+      if (f.cls === 'dmg' || f.cls === 'poi') { host.classList.add('hurt'); SpriteMotion.hurt(f.uid, n); }
       if (u && f.cls === 'dmg') burst(u, Math.min(22, 4 + Math.round(n * .6)), '', 70 + n * 3);
       if (u && f.cls === 'blk') burst(u, 7, 'blue', 50);
       if (f.uid === 'p' && f.cls === 'dmg') VisualEffects.flash('pain', Math.min(1, .35 + n / 30));
