@@ -10,6 +10,7 @@ const SpriteMotion = (() => {
     hero_moine: { breath: 2.4, sway: 1.8, speed: .8 },
     hero_pretresse: { breath: 1.6, sway: 2, cloth: 1.5, back: -1 },
     hero_samourai: { breath: 1.6, sway: 1.5, cloth: 5, back: -1 },
+    hero_berserker: { breath: 2.8, sway: 1.6, cloth: 4, back: -1, speed: .9 },
     // Guerriers et robes
     enemy_archonte: { cloth: 4, breath: 2 }, enemy_asura: { breath: 2.4, sway: 2.2 }, enemy_chronos: { cloth: 4, sway: 1.2, speed: .75 },
     enemy_cyclope: { breath: 3, sway: 2, speed: .7, foot: .02 }, enemy_minotaure: { breath: 3, sway: 1.6, speed: .8 }, enemy_oni: { breath: 3, sway: 1.6, speed: .8, foot: .16 },

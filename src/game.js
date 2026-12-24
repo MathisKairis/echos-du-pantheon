@@ -154,6 +154,9 @@
       case 'iaijutsu': return v.d + v.x * Math.min(v.m, hand);
       case 'tempete': return v.d * Math.min(v.m, hand);
       case 'aneantissement': return v.d * hand;
+      case 'entaille': return v.d + Math.min(v.m, wounds(G));
+      case 'pactesang': return v.d + Math.min(v.m, Math.floor((run.maxHp - run.hp + v.l) / 10)); // les PV sont payés avant le coup
+      case 'executeur': return target && hurt(target) ? v.d * 2 : v.d;
       default: return v.d;
     }
   }
@@ -162,7 +165,7 @@
   function cardDesc(c, target) {
     const d = cdef(c), v = { ...cval(c) };
     let html = esc(d.desc(v));
-    if (C && C.P && d.type === 'attaque' && v.d != null && baseHit(c, target) === v.d && !['katana', 'nitoryu', 'iaijutsu', 'tempete', 'aneantissement', 'ammit', 'pesee'].includes(c.id)) {
+    if (C && C.P && d.type === 'attaque' && v.d != null && baseHit(c, target) === v.d && !['katana', 'nitoryu', 'iaijutsu', 'tempete', 'aneantissement', 'ammit', 'pesee', 'entaille', 'pactesang'].includes(c.id)) {
       const eff = calcDmg(C.P, target || { st: {} }, v.d);
       if (eff !== v.d) {
         html = esc(d.desc({ ...v, d: eff })).replace(`${eff} dégâts`, `<span class="${eff > v.d ? 'buff' : 'nerf'}">${eff}</span> dégâts`);
@@ -181,7 +184,7 @@
       <div class="cname">${esc(cname(c))}</div>
       <div class="cart">${cardArt(c.id, 'cardart')}</div>
       <div class="ctype">${TYPE_LABEL[d.type]}${d.rarity === 'rare' ? ' · rare' : d.rarity === 'legendaire' ? ' · légendaire' : d.from ? ' · fusion' : ''}</div>
-      <div class="cdesc">${cardDesc(c, target)}</div>
+      <div class="cdesc ${plain.length > 80 ? 'xlong' : plain.length > 48 ? 'long' : ''}">${cardDesc(c, target)}</div>
     </div>`;
   };
   const poolFor = (charId, rarity) => Object.keys(CARDS).filter(k => CARDS[k].pool === charId && !['base', 'legendaire', 'fusion'].includes(CARDS[k].rarity) && (!rarity || CARDS[k].rarity === rarity));
@@ -534,7 +537,9 @@
     handSize: () => C.hand.length, // la carte jouée est déjà sortie de la main (playCard)
     discardHand() { const n = C.hand.length; C.discard.push(...C.hand); C.hand = []; C.sel = null; return n; },
     heal(n) { run.hp = Math.min(run.maxHp, run.hp + n); floaters.push({ uid: 'p', text: `+${n} PV`, cls: 'heal' }); SFX.play('heal'); },
-    loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, n, cls: 'dmg' }); reviveCheck(); },
+    loseHp(n) { run.stats.taken += Math.min(n, run.hp); run.hp = Math.max(0, run.hp - n); floaters.push({ uid: 'p', text: `-${n}`, n, cls: 'dmg' }); reviveCheck();
+      if (trigger('fenrir')) G.block(RELICS.fenrir.v);
+      G.apply(C.P, 'str', C.P.st.rage); },
   };
 
   function drawCards(n) {
@@ -710,7 +715,8 @@
     const v = cval(C.sel);
     const base = baseHit(C.sel, e);
     if (base == null || cdef(C.sel).type !== 'attaque') return '';
-    const d = calcDmg(C.P, e, base) * (v.h || 1);
+    const hits = (v.h || 1) + (C.sel.id === 'tempeteacier' ? Math.min(v.m, wounds(G)) : 0);
+    const d = calcDmg(C.P, e, base) * hits;
     return `<div class="preview">-${d}</div>`;
   }
 

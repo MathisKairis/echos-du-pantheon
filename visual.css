@@ -31,7 +31,7 @@
 }
 .title .chars { gap: clamp(8px, 1.5vw, 22px); margin: 14px 0 20px; }
 .title .char {
-  position: relative; overflow: hidden; border-width: 2px; border-bottom-width: 4px;
+  position: relative; overflow: clip; /* hidden : au clavier, le bas du cadre restait hors écran */ border-width: 2px; border-bottom-width: 4px;
   background: radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--c) 26%, transparent), transparent 58%), #211927;
   box-shadow: inset 0 0 0 1px #ffffff0b, 0 8px 18px #0005;
 }
@@ -118,7 +118,7 @@
   .temple-emblem, .temple-kicker, .temple-rule { display: none; }
   .temple-heading { gap: 0; }
   .title .chars { flex-wrap: nowrap; gap: 8px; }
-  .title .char { width: min(21vw, 190px); padding: 6px; gap: 3px; }
+  .title .char { width: min(calc(20vw - 14px), 190px); padding: 6px; gap: 3px; }
   .title .char .portrait { width: 64px; height: 64px; }
   .title .char b { font-size: 15px; }
   .title .char em, .title .char span { font-size: 12px; }

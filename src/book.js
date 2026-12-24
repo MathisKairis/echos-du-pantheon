@@ -28,5 +28,5 @@ const BOOK = [
   { id: 'tresors', title: 'Reliques et potions', art: ['relic_ankh', 'potion_nectar'], trigger: 'loot',
     html: "Une <b>relique</b> te donne un bonus passif permanent pour toute la partie (icônes en haut à droite).<br>Une <b>potion</b> s'utilise une seule fois : tu en portes <b>3</b> (plus avec certaines reliques), clique dessus dans la barre du haut.<br>Le Nectar peut même servir hors combat." },
   { id: 'eclats', title: 'Mort et Éclats divins', art: ['hero_hoplite', 'relic_horus'], trigger: 'end',
-    html: "Mourir n'est pas la fin : tu gagnes des <b>Éclats divins</b> selon ta progression (étages atteints, +2 par élite vaincu, +10 si tu gagnes).<br>Dépense-les sur l'écran titre pour acheter des <b>Bénédictions</b> et débloquer des héros : la Prêtresse dès <b>8 Éclats gagnés au total</b>, puis le Moine dès <b>18</b> et le Samouraï dès <b>30</b>. Les dépenser ne change pas ce total." }
+    html: "Mourir n'est pas la fin : tu gagnes des <b>Éclats divins</b> selon ta progression (étages atteints, +2 par élite vaincu, +10 si tu gagnes).<br>Dépense-les sur l'écran titre pour acheter des <b>Bénédictions</b> et débloquer des héros : la Prêtresse dès <b>8 Éclats gagnés au total</b>, puis le Moine dès <b>18</b>, le Samouraï dès <b>30</b> et le Berserker dès <b>45</b>. Les dépenser ne change pas ce total." }
 ];

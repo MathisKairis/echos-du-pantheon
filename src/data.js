@@ -15,10 +15,14 @@ const STATUS = {
   awaken:   { name: 'Éveil',       icon: '☀', good: true,  desc: n => `+${n} énergie au début du tour.` },
   bronze:   { name: 'Cuirasse de bronze', icon: '⛨', good: true, desc: n => `Gagne ${n} armure au début du tour.` },
   deathbook: { name: 'Livre des Morts', icon: '✉', good: true, desc: n => `Début du tour : ${n} Malédiction à tous les ennemis.` },
+  rage:     { name: "Œil d'Odin", icon: '♦', good: true, desc: n => `Chaque fois qu'une carte vous coûte des PV : +${n} Force.` },
   zen:      { name: 'Paix intérieure', icon: '☯', good: true, desc: n => `Fin du tour : +${n} Sérénité.` },
 };
 
 // ---------------------------------------------------------------- Cartes
+// Blessures du Berserker : tranches de 10 PV manquants, et moitié des PV ou moins
+const wounds = g => Math.floor((g.player().maxHp - g.player().hp) / 10);
+const hurt = ent => ent.hp <= ent.maxHp / 2;
 // type : attaque | compétence | pouvoir ; target : enemy | all | self
 const CARDS = {
   // Communes de départ
@@ -204,6 +208,54 @@ const CARDS = {
   aneantissement: { name: 'Anéantissement', cost: 2, type: 'attaque', rarity: 'rare', pool: 'samourai', target: 'enemy', exhaust: true, art: 'bushido',
     v: { d: 7 }, vu: { d: 9 }, desc: v => `Défaussez votre main. Inflige ${v.d} dégâts par carte défaussée. Épuisée.`,
     play: (g, v, t) => g.hit(t, v.d * g.discardHand()) },
+  // ---- Berserker d'Odin (terres nordiques) : cartes qui coûtent des PV, coups plus forts quand il est blessé
+  entaille: { name: 'Entaille', cost: 1, type: 'attaque', rarity: 'base', pool: 'berserker', target: 'enemy',
+    v: { d: 4, m: 4 }, vu: { d: 6, m: 5 }, desc: v => `Inflige ${v.d} dégâts, +1 par 10 PV manquants (max +${v.m}).`,
+    play: (g, v, t) => g.hit(t, v.d + Math.min(v.m, wounds(g))) },
+  rondache: { name: 'Rondache', cost: 1, type: 'compétence', rarity: 'base', pool: 'berserker', target: 'self',
+    v: { b: 5, x: 3 }, vu: { b: 7, x: 4 }, desc: v => `Gagne ${v.b} armure, +${v.x} si vos PV sont à moitié ou moins.`,
+    play: (g, v) => g.block(v.b + (hurt(g.player()) ? v.x : 0)) },
+  saignee: { name: 'Saignée runique', cost: 0, type: 'compétence', rarity: 'base', pool: 'berserker', target: 'self',
+    v: { l: 3, n: 1 }, vu: { l: 3, n: 2 }, desc: v => `Perdez ${v.l} PV. Pioche ${v.n} carte${v.n > 1 ? 's' : ''}.`, play: (g, v) => { g.loseHp(v.l); g.draw(v.n); } },
+  hachejet: { name: 'Haches de jet', cost: 1, type: 'attaque', rarity: 'commune', pool: 'berserker', target: 'enemy',
+    v: { d: 4, h: 2 }, vu: { d: 6, h: 2 }, desc: v => `Inflige ${v.d} dégâts ${v.h} fois.`,
+    play: (g, v, t) => { for (let i = 0; i < v.h; i++) g.hit(t, v.d); } },
+  sanglier: { name: 'Charge du sanglier', cost: 1, type: 'attaque', rarity: 'commune', pool: 'berserker', target: 'enemy',
+    v: { l: 2, d: 11 }, vu: { l: 2, d: 15 }, desc: v => `Perdez ${v.l} PV. Inflige ${v.d} dégâts.`, play: (g, v, t) => { g.loseHp(v.l); g.hit(t, v.d); } },
+  balayage: { name: 'Balayage sanglant', cost: 1, type: 'attaque', rarity: 'commune', pool: 'berserker', target: 'all',
+    v: { l: 2, d: 9 }, vu: { l: 2, d: 12 }, desc: v => `Perdez ${v.l} PV. Inflige ${v.d} dégâts à tous les ennemis.`,
+    play: (g, v) => { g.loseHp(v.l); g.enemies().forEach(e => g.hit(e, v.d)); } },
+  criguerre: { name: 'Cri de guerre', cost: 1, type: 'compétence', rarity: 'commune', pool: 'berserker', target: 'all',
+    v: { x: 1, b: 4 }, vu: { x: 2, b: 4 }, desc: v => `Applique ${v.x} Faiblesse et ${v.x} Vulnérable à tous les ennemis. Gagne ${v.b} armure.`,
+    play: (g, v) => { g.enemies().forEach(e => { g.apply(e, 'weak', v.x); g.apply(e, 'vuln', v.x); }); g.block(v.b); } },
+  hydromel: { name: 'Corne d\'hydromel', cost: 1, type: 'compétence', rarity: 'commune', pool: 'berserker', target: 'self', exhaust: true,
+    v: { h: 7 }, vu: { h: 10 }, desc: v => `Récupérez ${v.h} PV. Épuisée.`, play: (g, v) => g.heal(v.h) },
+  peauours: { name: 'Peau d\'ours', cost: 2, type: 'compétence', rarity: 'commune', pool: 'berserker', target: 'self',
+    v: { b: 10, x: 2, m: 10 }, vu: { b: 14, x: 2, m: 10 }, desc: v => `Gagne ${v.b} armure, +${v.x} par 10 PV manquants (max +${v.m}).`,
+    play: (g, v) => g.block(v.b + Math.min(v.m, v.x * wounds(g))) },
+  runes: { name: 'Pierre runique', cost: 1, type: 'compétence', rarity: 'commune', pool: 'berserker', target: 'self',
+    v: { b: 7, n: 1 }, vu: { b: 10, n: 1 }, desc: v => `Gagne ${v.b} armure. Pioche ${v.n} carte si vos PV sont à moitié ou moins.`,
+    play: (g, v) => { g.block(v.b); if (hurt(g.player())) g.draw(v.n); } },
+  corbeaux: { name: 'Hugin et Munin', cost: 0, type: 'compétence', rarity: 'commune', pool: 'berserker', target: 'self', exhaust: true,
+    v: { l: 2, n: 3 }, vu: { l: 2, n: 4 }, desc: v => `Perdez ${v.l} PV. Pioche ${v.n} cartes. Épuisée.`, play: (g, v) => { g.loseHp(v.l); g.draw(v.n); } },
+  loup: { name: 'Morsure du loup', cost: 1, type: 'attaque', rarity: 'commune', pool: 'berserker', target: 'enemy', exhaust: true,
+    v: { d: 9, s: 3 }, vu: { d: 12, s: 4 }, desc: v => `Inflige ${v.d} dégâts. Récupérez ${v.s} PV. Épuisée.`, play: (g, v, t) => { g.hit(t, v.d); g.heal(v.s); } },
+  thor: { name: 'Marteau de Thor', cost: 2, type: 'attaque', rarity: 'rare', pool: 'berserker', target: 'all',
+    v: { d: 15, x: 1 }, vu: { d: 20, x: 1 }, desc: v => `Inflige ${v.d} dégâts et ${v.x} Faiblesse à tous les ennemis.`,
+    play: (g, v) => g.enemies().forEach(e => { g.hit(e, v.d); g.apply(e, 'weak', v.x); }) },
+  executeur: { name: 'Hache du bourreau', cost: 2, type: 'attaque', rarity: 'rare', pool: 'berserker', target: 'enemy',
+    v: { d: 14 }, vu: { d: 18 }, desc: v => `Inflige ${v.d} dégâts, le double si la cible est à la moitié de ses PV ou moins.`,
+    play: (g, v, t) => g.hit(t, hurt(t) ? v.d * 2 : v.d) },
+  tempeteacier: { name: 'Tempête d\'acier', cost: 2, type: 'attaque', rarity: 'rare', pool: 'berserker', target: 'enemy',
+    v: { d: 4, h: 3, m: 4 }, vu: { d: 5, h: 3, m: 4 }, desc: v => `Inflige ${v.d} dégâts ${v.h} fois, +1 coup par 10 PV manquants (max +${v.m}).`,
+    play: (g, v, t) => { for (let i = v.h + Math.min(v.m, wounds(g)); i > 0; i--) g.hit(t, v.d); } },
+  valkyrie: { name: 'Appel de la Valkyrie', cost: 2, type: 'compétence', rarity: 'rare', pool: 'berserker', target: 'self', exhaust: true,
+    v: { b: 14, h: 6 }, vu: { b: 18, h: 9 }, desc: v => `Gagne ${v.b} armure. Récupérez ${v.h} PV. Épuisée.`, play: (g, v) => { g.block(v.b); g.heal(v.h); } },
+  oeilodin: { name: "Œil d'Odin", cost: 1, costU: 0, type: 'pouvoir', rarity: 'rare', pool: 'berserker', target: 'self',
+    v: { x: 1 }, vu: { x: 1 }, desc: v => `Chaque fois qu'une carte vous coûte des PV : +${v.x} Force.`, play: (g, v) => g.apply(g.player(), 'rage', v.x) },
+  festin: { name: 'Festin du Valhalla', cost: 0, type: 'compétence', rarity: 'rare', pool: 'berserker', target: 'self', exhaust: true,
+    v: { l: 5, e: 2, n: 2 }, vu: { l: 3, e: 2, n: 2 }, desc: v => `Perdez ${v.l} PV. Gagne ${v.e} énergie. Pioche ${v.n} cartes. Épuisée.`,
+    play: (g, v) => { g.loseHp(v.l); g.energy(v.e); g.draw(v.n); } },
 };
 
 // ---------------------------------------------------------------- Personnages
@@ -220,6 +272,9 @@ const CHARACTERS = {
   samourai: { name: 'Samouraï du Soleil levant', origin: 'Japon', hp: 84, relic: 'omamori', unlock: 30, color: '#c8453b',
     blurb: "Maître du sabre. Garde ses cartes en main pour des coups de plus en plus puissants.",
     deck: ['katana', 'katana', 'katana', 'katana', 'garde', 'garde', 'garde', 'garde', 'iaijutsu', 'zen'] },
+  berserker: { name: "Berserker d'Odin", origin: 'Scandinavie', hp: 76, relic: 'fenrir', unlock: 45, color: '#6fb4dc',
+    blurb: "Guerrier-loup. Verse son propre sang : plus il est blessé, plus il frappe fort.",
+    deck: ['entaille', 'entaille', 'entaille', 'entaille', 'rondache', 'rondache', 'rondache', 'rondache', 'saignee', 'sanglier'] },
 };
 
 // ---------------------------------------------------------------- Reliques
@@ -241,6 +296,7 @@ const RELICS = {
   sistre:  { name: "Sistre d'Hathor",  icon: '🎐', desc: '+1 emplacement de potion.' },
   vajra:   { name: 'Vajra',            icon: '⚡', desc: 'Début de combat : 6 dégâts à tous les ennemis.' },
   bol:     { name: 'Bol à aumônes',    icon: '🥣', desc: '+12 or après chaque combat.' },
+  fenrir:  { name: 'Amulette de Fenrir', icon: '🐺', v: 2, desc: "Chaque fois qu'une carte vous coûte des PV : +2 armure.", starter: true },
   omamori: { name: 'Omamori', icon: '🧧', desc: 'Ramassage : +6 PV max et une potion d\'Encens sacré.', starter: true,
     onPick: r => { r.maxHp += 6; r.hp += 6; if (r.potions.length < 3 + (r.relics.includes('sistre') ? 1 : 0)) r.potions.push('encens'); } },
   // Reliques à combos (effets dans game.js, avec un éclat sur l'icône à chaque déclenchement)
