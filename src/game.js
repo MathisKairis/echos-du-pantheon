@@ -148,7 +148,9 @@
       case 'titan': return Math.floor(C.P.block * v.p / 100);
       case 'ammit': return v.d + (target?.st.poison || 0);
       case 'karma': return (C.P.st.serenity || 0) * v.m;
-      case 'katana': return v.d + Math.min(v.m, hand);
+      case 'katana': case 'nitoryu': return v.d + Math.min(v.m, hand);
+      case 'pesee': return v.d + 2 * (target?.st.poison || 0);
+      case 'samsara': return (C.P.st.serenity || 0) * v.m;
       case 'iaijutsu': return v.d + v.x * Math.min(v.m, hand);
       case 'tempete': return v.d * Math.min(v.m, hand);
       case 'aneantissement': return v.d * hand;
@@ -160,7 +162,7 @@
   function cardDesc(c, target) {
     const d = cdef(c), v = { ...cval(c) };
     let html = esc(d.desc(v));
-    if (C && C.P && d.type === 'attaque' && v.d != null && baseHit(c, target) === v.d && !['katana', 'iaijutsu', 'tempete', 'aneantissement', 'ammit'].includes(c.id)) {
+    if (C && C.P && d.type === 'attaque' && v.d != null && baseHit(c, target) === v.d && !['katana', 'nitoryu', 'iaijutsu', 'tempete', 'aneantissement', 'ammit', 'pesee'].includes(c.id)) {
       const eff = calcDmg(C.P, target || { st: {} }, v.d);
       if (eff !== v.d) {
         html = esc(d.desc({ ...v, d: eff })).replace(`${eff} dégâts`, `<span class="${eff > v.d ? 'buff' : 'nerf'}">${eff}</span> dégâts`);
@@ -168,17 +170,21 @@
     }
     return kw(html);
   }
+  // Carte fusionnée : les deux images d'origine, coupées en diagonale
+  const cardArt = (id, cls) => CARDS[id].from
+    ? `<span class="fuse-art">${CARDS[id].from.map(x => spr('card_' + (CARDS[x].art || x), cls)).join('')}</span>`
+    : spr('card_' + (CARDS[id].art || id), cls);
   const cardHtml = (c, extra = '', target = null) => {
     const d = cdef(c), plain = d.desc(cval(c)), tips = kwTips(plain);
     return `<div class="card ${d.type} r-${d.rarity} ${c.up ? 'up' : ''} ${extra}" role="button" tabindex="0" aria-label="${esc(cname(c) + ' : ' + plain)}" data-uid="${c.uid}" ${tips ? tipAttr(tips) : ''}>
       <div class="cost">${ccost(c)}</div>
       <div class="cname">${esc(cname(c))}</div>
-      <div class="cart">${spr('card_' + (d.art || c.id), 'cardart')}</div>
-      <div class="ctype">${TYPE_LABEL[d.type]}${d.rarity === 'rare' ? ' · rare' : d.rarity === 'legendaire' ? ' · légendaire' : ''}</div>
+      <div class="cart">${cardArt(c.id, 'cardart')}</div>
+      <div class="ctype">${TYPE_LABEL[d.type]}${d.rarity === 'rare' ? ' · rare' : d.rarity === 'legendaire' ? ' · légendaire' : d.from ? ' · fusion' : ''}</div>
       <div class="cdesc">${cardDesc(c, target)}</div>
     </div>`;
   };
-  const poolFor = (charId, rarity) => Object.keys(CARDS).filter(k => CARDS[k].pool === charId && !['base', 'legendaire'].includes(CARDS[k].rarity) && (!rarity || CARDS[k].rarity === rarity));
+  const poolFor = (charId, rarity) => Object.keys(CARDS).filter(k => CARDS[k].pool === charId && !['base', 'legendaire', 'fusion'].includes(CARDS[k].rarity) && (!rarity || CARDS[k].rarity === rarity));
   const rollCards = (n, rareChance) => {
     const out = new Set();
     let guard = 0;
@@ -733,7 +739,7 @@
               <b>${C.energy}</b><small>/ ${C.maxEnergy}</small></div>
             <button class="pile" id="pile-draw" ${tipAttr('Pioche : cartes restantes. Clic pour voir.')}>🂠 <b>${C.draw.length}</b><small>Pioche</small></button>
           </div>
-          <div class="hand" ${chronos ? 'aria-label="Main de cartes"' : ''}>${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : 'deal'}`)
+          <div class="hand" ${chronos ? 'aria-label="Main de cartes"' : ''}>${C.hand.map((c, i) => cardHtml(c, `${ccost(c) > C.energy ? 'nope' : ''} ${C.sel?.uid === c.uid ? 'sel' : ''} ${C.shown.has(c.uid) ? '' : c.uid === C.fused ? 'fused' : 'deal'} ${knownPartner(c) ? 'fusible' : ''}`)
             .replace('<div class="cost">', `<div class="key">${(i + 1) % 10}</div><div class="cost">`)).join('')}</div>
           <div class="side">
             <button class="btn end ${playable ? '' : 'ready'}" id="btn-end" ${busy || C.over ? 'disabled' : ''} ${tipAttr('Terminer le tour (touche E).<br>Vos cartes non jouées restent en main ; au tour suivant, vous complétez jusqu\'à 5 cartes.')}>Fin du tour</button>
@@ -823,6 +829,69 @@
       C.sel = C.sel?.uid === c.uid ? null : c; renderCombat();
     } else playCard(c, null);
   }
+  // ---- Fusion : glisser une carte de la main sur une autre (touche F au clavier). Ne dure que le combat.
+  const partners = c => C.hand.filter(x => x.uid !== c.uid && fusionOf(c.id, x.id));
+  const knownPartner = c => partners(c).some(x => meta.seen.cards.includes(fusionOf(c.id, x.id)));
+  function fuseCards(a, b) {
+    const id = a && b && a.uid !== b.uid && fusionOf(a.id, b.id);
+    if (!id || busy || C.over) return;
+    if (C.energy < FUSION_COST) { toast(`Fusionner coûte ${FUSION_COST} énergie`); return; }
+    C.energy -= FUSION_COST;
+    const isNew = !meta.seen.cards.includes(id), made = mkCard(id, a.up || b.up);
+    C.hand = C.hand.filter(x => x.uid !== a.uid).map(x => (x.uid === b.uid ? made : x));
+    C.sel = null; C.fused = made.uid;
+    SFX.play('rare');
+    renderCombat();
+    const el = app.querySelector(`.hand .card[data-uid="${made.uid}"]`);
+    if (el) burst(el.getBoundingClientRect(), 22, 'soul', 190);
+    if (isNew) { VisualEffects.flash('gold'); toast(`✦ Fusion découverte : <b>${esc(cname(made))}</b>`); }
+  }
+  let drag = null; // { uid, el, x, y, id, on }
+  const handCard = uid => C?.hand.find(c => c.uid === uid);
+  // Carte compatible sous le pointeur ; la plus proche si plusieurs se recouvrent
+  function dropTarget(e) {
+    const c = handCard(drag.uid);
+    if (!c) return null;
+    return partners(c).map(x => ({ x, r: app.querySelector(`.hand .card[data-uid="${x.uid}"]`).getBoundingClientRect() }))
+      .filter(({ r }) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom)
+      .sort((p, q) => Math.abs(p.r.left + p.r.width / 2 - e.clientX) - Math.abs(q.r.left + q.r.width / 2 - e.clientX))[0]?.x || null;
+  }
+  function endDrag() {
+    if (drag?.on) {
+      drag.el.classList.remove('dragging'); drag.el.style.translate = '';
+      app.querySelectorAll('.fuse-ok').forEach(el => el.classList.remove('fuse-ok', 'fuse-over'));
+    }
+    drag = null;
+  }
+  document.addEventListener('pointerdown', e => {
+    const el = e.button === 0 && !drag && C && !busy && !C.over && !document.querySelector('.modal') && e.target.closest?.('.hand .card');
+    if (el) drag = { uid: +el.dataset.uid, el, x: e.clientX, y: e.clientY, scroll: el.parentElement.scrollLeft, max: el.parentElement.scrollWidth - el.parentElement.clientWidth, id: e.pointerId, on: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.el.isConnected) return endDrag(); // main redessinée entre-temps
+    const h = drag.el.parentElement;
+    if (drag.on) h.scrollLeft = Math.min(drag.max, h.scrollLeft + (e.clientX > innerWidth - 45 ? 16 : e.clientX < 45 ? -16 : 0)); // main défilante (Chronos, téléphone)
+    const dx = e.clientX - drag.x + h.scrollLeft - drag.scroll, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < 12) return;
+      drag.on = true; hideTip(); drag.el.classList.add('dragging');
+      partners(handCard(drag.uid)).forEach(x => app.querySelector(`.hand .card[data-uid="${x.uid}"]`).classList.add('fuse-ok'));
+    }
+    drag.el.style.translate = `${dx}px ${dy}px`;
+    const over = dropTarget(e);
+    app.querySelectorAll('.fuse-ok').forEach(el => el.classList.toggle('fuse-over', +el.dataset.uid === over?.uid));
+  });
+  document.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.on && drag.el.isConnected, a = handCard(drag.uid), b = moved ? dropTarget(e) : null;
+    endDrag();
+    if (!moved) return;
+    swallow = true; setTimeout(() => { swallow = false; }, 50); // le clic qui suit ne doit pas jouer la carte
+    if (b) fuseCards(a, b);
+  });
+  document.addEventListener('pointercancel', endDrag);
+  app.addEventListener('dragstart', e => e.preventDefault()); // pas de glisser natif des images
   const cancelSel = () => { if (C?.sel) { C.sel = null; renderCombat(); } };
   // Toucher : appui long (450 ms) = annuler la carte sélectionnée ; le clic qui suit le relâchement est ignoré
   let pressT = 0, pressXY = null, swallow = false;
@@ -845,6 +914,7 @@
     if (!C || C.over || !app.querySelector('.combat') || document.querySelector('.modal')) return;
     if (ev.key === 'Escape') return cancelSel();
     if (ev.key === 'e' || ev.key === 'E') return endTurn();
+    if (ev.key === 'f' || ev.key === 'F') { const a = C.hand.find(c => partners(c).length); return a && fuseCards(a, partners(a)[0]); }
     const k = ev.key === '0' ? 10 : +ev.key;
     if (k >= 1 && k <= 10) {
       if (C.sel) { const e = alive()[k - 1]; if (e) playCard(C.sel, e); }
@@ -1423,21 +1493,24 @@
   function showCodex() {
     const modal = document.createElement('div');
     modal.className = 'modal codex';
+    const cat = keep => Object.fromEntries(Object.entries(CARDS).filter(([id]) => keep(id)));
     const catalogs = {
-      cards: ['Cartes', CARDS], relics: ['Reliques', RELICS], enemies: ['Gardiens et créatures', ENEMIES],
+      cards: ['Cartes', cat(id => !CARDS[id].from)], fusions: ['Fusions', cat(id => CARDS[id].from)], relics: ['Reliques', RELICS], enemies: ['Gardiens et créatures', ENEMIES],
       achievements: ['Succès', Object.fromEntries(DIVINE.achievements.map(a => [a.id, a]))],
     };
     const render = kind => {
-      const [label, catalog] = catalogs[kind], found = meta.seen[kind];
+      const [label, catalog] = catalogs[kind], found = (meta.seen[kind] || meta.seen.cards).filter(id => Object.hasOwn(catalog, id));
       modal.innerHTML = `<div class="modal-box codex-box" role="dialog" aria-modal="true" aria-label="Codex des découvertes">
         <h2>Codex des découvertes</h2>
         <div class="row">${Object.entries(catalogs).map(([id, [name]]) => `<button class="btn small ${id === kind ? 'on' : ''}" data-kind="${id}">${name}</button>`).join('')}</div>
         <p>${label} · ${found.length} / ${Object.keys(catalog).length}</p>
         <div class="codex-grid">${Object.entries(catalog).map(([id, item]) => {
-          if (!found.includes(id)) return `<div class="codex-entry unknown">◇<small>${kind === 'achievements' ? `<b>${esc(item.name)}</b><br>${esc(item.desc)}` : 'À découvrir'}</small></div>`;
-          const art = kind === 'cards' ? 'card_' + (item.art || id) : kind === 'relics' ? 'relic_' + id : kind === 'enemies' ? 'enemy_' + (item.art || id) : '';
+          if (!found.includes(id)) return `<div class="codex-entry unknown">◇<small>${kind === 'achievements' ? `<b>${esc(item.name)}</b><br>${esc(item.desc)}` : item.from ? `<b>${esc(CARDS[item.from[0]].name)}</b><br>+ une carte à trouver` : 'À découvrir'}</small></div>`;
+          const art = kind === 'relics' ? 'relic_' + id : kind === 'enemies' ? 'enemy_' + (item.art || id) : '';
           const desc = typeof item.desc === 'function' ? item.desc(item.v) : item.desc || '';
-          return `<div class="codex-entry">${art ? spr(art, 'codex-art') : spr('scene_trophee', 'codex-art')}<b>${esc(item.name)}</b><small>${esc(desc)}</small></div>`;
+          const pic = catalog[id] === CARDS[id] ? cardArt(id, 'codex-art') : spr(art || 'scene_trophee', 'codex-art');
+          const recipe = item.from ? `<i>${item.from.map(x => esc(CARDS[x].name)).join(' + ')}</i><br>` : '';
+          return `<div class="codex-entry">${pic}<b>${esc(item.name)}</b><small>${recipe}${esc(desc)}</small></div>`;
         }).join('')}</div><button class="btn" id="codex-close">Fermer</button></div>`;
       modal.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => render(b.dataset.kind));
       modal.querySelector('#codex-close').onclick = close;
@@ -1461,6 +1534,7 @@
       <b>Combat</b> : vos cartes non jouées restent en main et, chaque tour, vous complétez votre main jusqu'à 5 cartes. Vous avez 3 <b class="kw k-energy">énergie</b>.
       Les ennemis affichent leur <b>prochaine action</b> : anticipez !
       L'<b class="kw k-block">armure</b> absorbe les dégâts mais disparaît au tour suivant.<br><br>
+      <b>Fusion</b> : en combat, glissez une carte sur une autre (touche F au clavier). Pour ${FUSION_COST} énergie, certaines paires créent une carte plus puissante, jusqu'à la fin du combat. Le Codex garde les recettes trouvées.<br><br>
       <b>Entre les combats</b> : ajoutez des cartes, améliorez-les, trouvez reliques et potions.<br><br>
       <b>Raccourcis</b> : 1-9 jouer une carte · E fin du tour · Échap, clic droit ou appui long annuler.<br><br>
       <b>Réglages ⚙</b> : accélérez le tour ennemi (Rapide ou Instantanée).`, showTitle);
