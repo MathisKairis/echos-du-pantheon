@@ -16,6 +16,7 @@ async function open(viewport, extra = {}, init = null) {
   return g;
 }
 const frappe = '.hand .card:not(.nope):has-text("Frappe")';
+const attaque = '.hand .card.attaque:not(.nope)'; // toujours présente : 4 cartes sur 10 seulement ne sont pas des attaques
 const handSize = p => p.$$eval('.hand .card', c => c.length);
 
 (async () => {
@@ -84,7 +85,7 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
       window.__flew = false;
       new MutationObserver(() => { if (document.querySelector('.card.flying')) window.__flew = true; }).observe(document.body, { childList: true });
     });
-    await p.$eval(frappe, e => e.click()); // main recouverte (et carte survolée agrandie) : clic direct
+    await p.$eval(attaque, e => e.click()); // main recouverte (et carte survolée agrandie) : clic direct
     check(await handSize(p) === 4, '(3) la carte ne s\'applique pas immédiatement');
     check(!(await p.evaluate(() => window.__flew)), '(3) carte en vol malgré le mouvement réduit');
     check(!(await p.evaluate(() => document.getElementById('app').classList.contains('shake'))), '(3) secousse malgré le mouvement réduit');
@@ -97,7 +98,7 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
     const g = await open({ width: 1280, height: 800 }, {}, () => { Element.prototype.animate = () => { throw new Error('animate KO'); }; }), p = g.page;
     await p.evaluate(() => __edp.debugCombat(['harpie'], 5));
     await p.waitForTimeout(450);
-    await p.$eval(frappe, e => e.click());
+    await p.$eval(attaque, e => e.click());
     await p.waitForTimeout(100);
     check(await handSize(p) === 4, '(4) carte non appliquée quand animate échoue');
     check(!(await p.evaluate(() => __edp.busy)), '(4) busy reste bloqué');
@@ -146,6 +147,40 @@ const handSize = p => p.$$eval('.hand .card', c => c.length);
     await p.$eval(frappe, e => e.click());
     check(await p.evaluate(() => document.querySelector('.foe.hurt .unit') ? getComputedStyle(document.querySelector('.foe.hurt .unit')).animationName : 'none') === 'flash', '(5) pas de flash minimal en mouvement réduit');
     check(!g.errors.length, '(5) erreurs : ' + g.errors.join(' | '));
+    await g.browser.close();
+  }
+
+  // 6. Récompenses : enchaînement, ennemi vaincu, coup reçu, pièces ; rien de tout cela en mouvement réduit
+  {
+    const g = await open({ width: 1280, height: 800 }), p = g.page;
+    await p.evaluate(() => { __edp.debugCombat(['cyclope'], 10); __edp.C.energy = 9; });
+    for (let k = 1; k <= 4; k++) {
+      await p.$eval(attaque, e => e.click());
+      await p.waitForFunction(k => __edp.C.chain === k && !__edp.busy, k, { timeout: 2000 });
+    }
+    check(!!(await p.$('.chain-indicator.t2.pop')), '(6) enchaînement x4 sans palier ni animation');
+    await p.evaluate(() => { document.querySelector('#btn-deck').click(); document.querySelector('#m-close').click(); });
+    await p.evaluate(() => { __edp.C.enemies[0].hp = 1; __edp.C.enemies[0].block = 0; });
+    await p.$eval(attaque, e => e.click());
+    await p.waitForSelector('.screen-flash.gold', { state: 'attached', timeout: 2000 }).catch(() => fails.push('(6) pas d\'éclat au dernier ennemi vaincu'));
+    check(await p.$$eval('#fx .soul', e => e.length) > 0, '(6) pas de gerbe dorée');
+    await p.waitForSelector('.screen.reward', { timeout: 4000 });
+    const total = await p.evaluate(() => __edp.run.gold), gold = () => p.$eval('.hud-gold', e => parseInt(e.textContent.replace(/\D/g, ''), 10));
+    check(await gold() < total, '(6) le compteur d\'or ne défile pas');
+    await p.waitForSelector('#fx .coin', { state: 'attached', timeout: 1000 }).catch(() => fails.push('(6) pas de pièces'));
+    await p.waitForSelector('.hud-gold.gain', { timeout: 4000 }).catch(() => fails.push('(6) compteur d\'or jamais terminé'));
+    check(await gold() === total, '(6) compteur d\'or final faux');
+    // Coup reçu, PV bas
+    await p.evaluate(() => { __edp.debugCombat(['harpie'], 5); __edp.run.hp = 15; __edp.C.enemies[0].intent = { n: 'Test', a: 8 }; __edp.C.P.block = 0; });
+    await p.click('#btn-end');
+    await p.waitForSelector('.screen-flash.pain', { state: 'attached', timeout: 3000 }).catch(() => fails.push('(6) pas de voile au coup reçu'));
+    check(!!(await p.$('.combat.danger')), '(6) pas d\'alerte PV bas');
+    await p.waitForFunction(() => !__edp.busy);
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.evaluate(() => { document.querySelectorAll('.screen-flash').forEach(e => e.remove()); __edp.screen('reward'); });
+    check(await gold() === await p.evaluate(() => __edp.run.gold), '(6) compteur animé malgré le mouvement réduit');
+    check(!(await p.$('.screen-flash')), '(6) éclat malgré le mouvement réduit');
+    check(!g.errors.length, '(6) erreurs : ' + g.errors.join(' | '));
     await g.browser.close();
   }
 

@@ -225,3 +225,33 @@
 .shop-item .card { flex-grow: 1; } /* prix alignés */
 .card.r-legendaire { background: linear-gradient(#5b4422, #1f1610 70%); }
 .card.r-legendaire .ctype { letter-spacing: 0; white-space: nowrap; }
+
+/* Enchaînement : grossit et chauffe avec le nombre de cartes jouées */
+.chain-indicator { transform-origin: left center; }
+.chain-indicator.t2 { color: #ffb35c; border-color: #ff9a3c; box-shadow: 0 0 14px #ff9a3c66; scale: 1.15; }
+.chain-indicator.t2 b { color: #ffc978; }
+.chain-indicator.t3 { color: #ff8f6b; border-color: #ff5a3c; box-shadow: 0 0 22px #ff5a3c99; scale: 1.35; }
+.chain-indicator.t3 b { color: #fff0b8; text-shadow: 0 0 10px #ff7a3c; }
+.chain-indicator.pop { animation: chainPop .32s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes chainPop { from { transform: scale(1.7) rotate(-5deg); } to { transform: none; } }
+
+/* Butin */
+#fx i.coin { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3bd, #e8a52e 65%); color: #ffb52e; border: 1px solid #8a5716; }
+#fx i.soul { width: 7px; height: 7px; background: #ffe9a8; color: #ffc23c; }
+.hud-gold.gain { animation: goldGain .45s ease-out; transform-origin: left center; }
+@keyframes goldGain { 30% { transform: scale(1.3); color: #fff3bd; text-shadow: 0 0 12px #f0c05a; } }
+.reward .choices .card.r-rare { animation: rewardReveal .45s ease-out both, rareGlow 1.8s ease-in-out .5s infinite; }
+@keyframes rareGlow { 50% { box-shadow: 0 0 0 2px #ffe3a2, 0 0 30px #f0c05acc, 0 4px 10px #000b; } }
+
+/* Coup reçu et danger : bords rouges */
+.screen-flash { position: fixed; inset: 0; pointer-events: none; z-index: 14; animation: screenFlash .45s ease-out forwards; }
+.screen-flash.pain { background: radial-gradient(ellipse, transparent 45%, #d0201caa); }
+.screen-flash.gold { background: radial-gradient(ellipse, transparent 40%, #ffcf5a88); }
+@keyframes screenFlash { from { opacity: var(--strength, 1); } to { opacity: 0; } }
+.combat.danger::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse, transparent 68%, #b0151570); animation: heartbeat 1.3s ease-in-out infinite; }
+@keyframes heartbeat { 0%, 100% { opacity: .35; } 15% { opacity: .9; } 30% { opacity: .5; } 42% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) {
+  .chain-indicator.pop, .hud-gold.gain, .combat.danger::after { animation: none; }
+  .combat.danger::after { opacity: .5; }
+  .reward .choices .card.r-rare { animation: none; }
+}

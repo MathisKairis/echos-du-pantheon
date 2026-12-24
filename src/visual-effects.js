@@ -42,6 +42,17 @@ const VisualEffects = (() => {
     setTimeout(() => el.remove(), 1500);
     return true;
   }
+  // Voile bref sur les bords de l'écran ; un seul à la fois, jamais plein écran (confort visuel)
+  function flash(kind, strength = 1) {
+    if (reduced()) return;
+    document.querySelector('.screen-flash')?.remove();
+    const el = document.createElement('div');
+    el.className = 'screen-flash ' + kind;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--strength', strength);
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 450);
+  }
   function impact(rect, kind, strength = 1) {
     if (!rect || reduced()) return;
     if (kind === 'hit') kickCamera(strength);
@@ -61,5 +72,5 @@ const VisualEffects = (() => {
     layer.appendChild(el);
     setTimeout(() => el.remove(), 550);
   }
-  return { cinema, impact, reduced, chronosScene };
+  return { cinema, flash, impact, reduced, chronosScene };
 })();

@@ -582,6 +582,7 @@
     C.hand = C.hand.filter(x => x.uid !== c.uid);
     run.stats.cards++; run.stats.played[c.id] = (run.stats.played[c.id] || 0) + 1;
     C.chain++;
+    if (C.chain >= 2) SFX.play('combo', 2 ** (Math.min(C.chain - 2, 12) / 6)); // un ton plus haut à chaque carte
     curCard = c;
     C.pAnim = d.type === 'attaque'; // élan du héros au rendu qui suit
     d.play(G, cval(c), target);
@@ -704,8 +705,8 @@
     const chronos = C.kind === 'boss' && C.enemies[0]?.id === 'chronos';
     const handScroll = chronos ? app.querySelector('.hand')?.scrollLeft || 0 : 0;
     app.innerHTML = `${hud()}
-      <div class="screen combat ${C.kind} ${C.kind === 'boss' ? 'boss-' + C.enemies[0].id : ''} ${C.kind === 'boss' && C.enemies.some(e => e.hp > 0 && (e.phase || e.hp <= e.maxHp / 2)) ? 'awakened' : ''} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
-        ${C.chain >= 2 ? `<div class="chain-indicator" aria-hidden="true"><b>×${C.chain}</b> Enchaînement</div>` : ''}
+      <div class="screen combat ${C.kind} ${run.hp > 0 && run.hp <= run.maxHp * .25 ? 'danger' : ''} ${C.kind === 'boss' ? 'boss-' + C.enemies[0].id : ''} ${C.kind === 'boss' && C.enemies.some(e => e.hp > 0 && (e.phase || e.hp <= e.maxHp / 2)) ? 'awakened' : ''} spd-${meta.speed}" style="--scene:url('assets/sprites/${bg}.png')">
+        ${C.chain >= 2 ? `<div class="chain-indicator t${Math.min(3, Math.floor(C.chain / 2))} ${C.chain !== C.chainShown ? 'pop' : ''}" aria-hidden="true"><b>×${C.chain}</b> Enchaînement</div>` : ''}
         <div class="arena">
           ${chronos ? VisualEffects.chronosScene(!C.chronosShown) : ''}
           <div class="ent player ${C.pAnim ? 'lunge' : ''}" style="${breath('p')}" data-uid="p">
@@ -786,12 +787,20 @@
     app.querySelectorAll('.hand .card.deal').forEach(el => { el.style.animationDelay = (k++ * 40) + 'ms'; });
     C.shown = new Set(C.hand.map(c => c.uid));
     app.querySelectorAll('.bar .trail').forEach(t => { void t.offsetWidth; t.style.width = t.dataset.to + '%'; });
-    [C.P, ...C.enemies].forEach(e => { C.hpShown[e.uid] = e.hp; if (e.hp <= 0 && !e.isPlayer && C.died[e.uid] == null) C.died[e.uid] = performance.now(); });
+    [C.P, ...C.enemies].forEach(e => { C.hpShown[e.uid] = e.hp; if (e.hp <= 0 && !e.isPlayer && C.died[e.uid] == null) { C.died[e.uid] = performance.now(); killFx(e); } });
+    C.chainShown = C.chain;
     if (C.shake && !calm()) {
       app.style.setProperty('--amp', Math.min(1.8, Math.max(.3, C.shake / 15)).toFixed(2));
       app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
     }
     C.shake = 0;
+  }
+  // Ennemi vaincu : gerbe dorée, et éclat sur les bords pour le dernier
+  function killFx(e) {
+    const u = app.querySelector(`.ent[data-uid="${e.uid}"] .unit`)?.getBoundingClientRect();
+    SFX.play('kill');
+    if (u) burst(u, 24, 'soul', ENEMIES[e.id].boss ? 260 : 160);
+    if (!alive().length) VisualEffects.flash('gold');
   }
   // Recouvrement des cartes calculé sur la largeur réelle de la main (dépend de l'écran)
   function fitHand() {
@@ -853,6 +862,7 @@
       if (f.cls === 'dmg' || f.cls === 'poi') host.classList.add('hurt');
       if (u && f.cls === 'dmg') burst(u, Math.min(22, 4 + Math.round(n * .6)), '', 70 + n * 3);
       if (u && f.cls === 'blk') burst(u, 7, 'blue', 50);
+      if (f.uid === 'p' && f.cls === 'dmg') VisualEffects.flash('pain', Math.min(1, .35 + n / 30));
       setTimeout(() => s.remove(), 1300);
     });
   }
@@ -879,6 +889,29 @@
         { transform: `translate(${x + dx}px, ${y + dy}px)`, opacity: .9, offset: .55 },
         { transform: `translate(${x + dx * 1.15}px, ${y + dy + 26}px)`, opacity: 0 }], rand(380, 620), 'cubic-bezier(.15, .8, .4, 1)');
     }
+  }
+  // Butin : des pièces volent du coffre au compteur d'or, qui défile jusqu'au nouveau total
+  function coinRain(gain) {
+    const from = app.querySelector('.reward-chest')?.getBoundingClientRect(), el = app.querySelector('.hud-gold');
+    if (!from || !el || calm() || window.__edp?.fast) return;
+    const to = el.getBoundingClientRect(), total = run.gold, FLY = 620, STEP = 45, n = Math.min(14, 5 + Math.floor(gain / 4));
+    const x = from.left + from.width / 2, y = from.top + from.height / 2;
+    for (let i = 0; i < n; i++) {
+      const sx = x + rand(-70, 70), sy = y - rand(10, 60);
+      setTimeout(() => {
+        particle('coin', [{ transform: `translate(${x}px, ${y}px) scale(.4)` }, { transform: `translate(${sx}px, ${sy}px) scale(1.2)`, offset: .3 },
+          { transform: `translate(${to.left + 6}px, ${to.top + 6}px) scale(.8)` }], FLY, 'ease-in-out');
+      }, i * STEP);
+    }
+    const t0 = performance.now() + FLY, dur = n * STEP;
+    const tick = now => {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      if (!el.isConnected) return; // écran quitté ou HUD redessiné avec le bon total
+      el.textContent = `● ${Math.round(total - gain * (1 - k))} or`;
+      if (k > 0) SFX.play('coin');
+      if (k < 1) requestAnimationFrame(tick); else el.classList.add('gain');
+    };
+    requestAnimationFrame(tick);
   }
   // Ambiance du combat : braises qui montent (et pétales de sakura qui tombent avec le samouraï)
   setInterval(() => {
@@ -944,6 +977,8 @@
       run.deck.push(c); hideTip(); toast(`<b>${esc(cname(c))}</b> ajoutée au deck`); showMap();
     }));
     document.getElementById('skip').addEventListener('click', showMap);
+    coinRain(gold);
+    if (choices.some(c => cdef(c).rarity === 'rare')) SFX.play('rare');
     bookTrigger('reward');
   }
 

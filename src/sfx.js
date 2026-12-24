@@ -20,6 +20,9 @@ const SFX = (() => {
     win:    [523, 659, 784, 1047].map((f, i) => ['triangle', f, f, .14, .10, i * .1]),
     lose:   [['sawtooth', 392, 160, .6, .08], ['sine', 196, 98, .7, .10, .1]],
     click:  [['square', 720, 640, .03, .04]],
+    combo:  [['triangle', 440, 445, .12, .08], ['sine', 880, 890, .10, .04, .03]],
+    kill:   [['sine', 150, 38, .38, .2], ['triangle', 660, 1320, .22, .06, .05]],
+    rare:   [659, 880, 1109, 1319].map((f, i) => ['sine', f, f, .3, .06, i * .07]),
   };
   const unlock = () => {
     try {
@@ -31,11 +34,11 @@ const SFX = (() => {
   addEventListener('pointerdown', unlock, true);
   addEventListener('keydown', unlock, true);
 
-  function tone([type, f0, f1, dur, vol, delay = 0]) {
+  function tone([type, f0, f1, dur, vol, delay = 0], pitch) {
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.frequency.setValueAtTime(f0 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(f1 * pitch, t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g).connect(ctx.destination);
@@ -44,12 +47,13 @@ const SFX = (() => {
   const last = {};
   return {
     muted: false,
-    play(name) {
+    // pitch : multiplicateur de hauteur (1 = note d'origine)
+    play(name, pitch = 1) {
       if (this.muted || !ctx || !SOUNDS[name]) return;
       const now = Date.now();
       if (now - (last[name] || 0) < 40) return; // coups multiples : pas de mur de son
       last[name] = now;
-      try { SOUNDS[name].forEach(tone); } catch { /* audio indisponible */ }
+      try { SOUNDS[name].forEach(s => tone(s, pitch)); } catch { /* audio indisponible */ }
     },
   };
 })();
