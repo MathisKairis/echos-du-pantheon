@@ -68,7 +68,7 @@ Le gardien de chaque acte est tiré au hasard à chaque partie.
 
 - **69 cartes**, dont 4 légendaires, améliorables à l'autel
 - **28 ennemis**, dont 5 boss
-- **22 reliques**, dont 3 issues de fusion, **5 potions**, **9 événements**
+- **32 reliques**, dont 3 issues de fusion et 10 à combos (fusion gratuite, carte jouée deux fois, énergie gardée…), **5 potions**, **9 événements**
 - **11 effets** : Force, Faiblesse, Vulnérable, Malédiction, Sérénité, Épines…
 
 <details>

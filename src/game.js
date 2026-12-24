@@ -235,6 +235,8 @@
   const hasRelic = id => run.relics.includes(id);
   // floor < 0 : reliques de départ, pas de page « loot »
   const addRelic = id => { if (!id) return; run.relics.push(id); RELICS[id].onPick?.(run); discover('relics', id); if (run.floor >= 0) bookTrigger('loot'); };
+  // Relique à combo déclenchée : son icône brille au prochain rendu
+  const trigger = id => { if (!hasRelic(id)) return false; C.pings.add(id); return true; };
   const randomRelic = () => {
     const pool = Object.keys(RELICS).filter(k => !RELICS[k].starter && !RELICS[k].fusion && !run.relics.includes(k));
     return pool.length ? pick(pool) : null;
@@ -342,7 +344,7 @@
       </div>
       <div class="hud-c">Étage <b>${absFloor()}</b> / ${TOTAL_FLOORS}${run.asc ? ` <span class="hud-asc" ${tipAttr(`<b>Ascension ${run.asc}</b><br>${ascList(run.asc)}`)}>· Asc. ${run.asc}</span>` : ''}${run.daily ? ' · Défi' : ''}</div>
       <div class="hud-r">
-        <div class="relics">${run.relics.map(r => `<span class="relic" ${tipAttr(`<b>${esc(RELICS[r].name)}</b><br>${esc(RELICS[r].desc)}`)}>${spr('relic_' + r, 'relic-ico')}</span>`).join('')}</div>
+        <div class="relics">${run.relics.map(r => `<span class="relic ${C?.pings?.has(r) ? 'ping' : ''}" data-id="${r}" ${tipAttr(`<b>${esc(RELICS[r].name)}</b><br>${esc(RELICS[r].desc)}`)}>${spr('relic_' + r, 'relic-ico')}</span>`).join('')}</div>
         <div class="pots">${pots}</div>
         <button class="btn small" id="btn-deck" ${tipAttr('Voir toutes vos cartes')}>🂠 Deck ${run.deck.length}</button>
         ${bookBtn}${setBtn}${muteBtn()}
@@ -457,7 +459,7 @@
     const P = { uid: 'p', isPlayer: true, name: CHARACTERS[run.char].name, block: 0, st: {}, get hp() { return run.hp; }, set hp(v) { run.hp = v; }, get maxHp() { return run.maxHp; } };
     C = { kind, enemies, P, chain: 0, awakened: false, draw: shuffle(run.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaust: [], energy: 0, maxEnergy: 3, turn: 0, sel: null, over: false,
       // Animations : on ne rejoue que ce qui change d'un rendu à l'autre
-      shown: new Set(), hpShown: {}, died: {}, shake: 0, pAnim: false };
+      pings: new Set(), attacks: 0, shown: new Set(), hpShown: {}, died: {}, shake: 0, pAnim: false };
     if (kind === 'boss' && meta.speed !== 'instant') C.cinema = VisualEffects.cinema(ENEMIES[ids[0]].name.split(',')[0]);
     if (hasRelic('egide')) P.block += 6;
     if (hasRelic('mala')) P.st.serenity = 2;
@@ -561,14 +563,15 @@
   function startTurn() {
     C.turn++;
     C.chain = 0;
-    if (C.turn > 1) C.P.block = 0;
+    if (C.turn > 1) C.P.block = C.P.block && trigger('talos') ? Math.min(RELICS.talos.v, C.P.block) : 0;
     tickPoison(C.P);
     if (checkEnd()) return;
     if (C.P.st.bronze) G.block(C.P.st.bronze);
     if (C.P.st.deathbook) alive().forEach(e => G.apply(e, 'poison', C.P.st.deathbook));
     C.maxEnergy = 3 + (C.P.st.awaken || 0) + (C.turn === 1 && hasRelic('hermes') ? 1 : 0) + (C.turn === 1 && run.patron === 'amaterasu' ? 1 : 0) + (C.turn === 1 ? C.P.st.divineEnergy || 0 : 0) + (hasRelic('dharma') && C.turn % 3 === 0 ? 1 : 0);
     delete C.P.st.divineEnergy;
-    C.energy = C.maxEnergy;
+    C.energy = C.maxEnergy + (C.saved && trigger('sablier') ? C.saved : 0);
+    C.mirror = false;
     // Les cartes non jouées restent en main : on complète jusqu'à 5 (+2 au 1er tour avec Horus)
     drawCards(Math.max(0, 5 + (C.turn === 1 && hasRelic('horus') ? 2 : 0) - C.hand.length));
     // Une seule bannière à la fois : l'annonce élite/boss remplace « Votre tour » au 1er tour
@@ -592,8 +595,15 @@
     curCard = c;
     C.pAnim = d.type === 'attaque'; // élan du héros au rendu qui suit
     d.play(G, cval(c), target);
+    if (C.chain === RELICS.echo.v && run.hp > 0 && alive().length && trigger('echo')) d.play(G, cval(c), target?.hp > 0 ? target : alive()[0]);
     curCard = null;
-    if (d.type === 'pouvoir' || d.exhaust) C.exhaust.push(c); else C.discard.push(c);
+    const spent = d.type === 'pouvoir' || d.exhaust;
+    if (spent) C.exhaust.push(c); else C.discard.push(c);
+    if (d.from && trigger('enclume')) G.apply(C.P, 'str', 1);
+    if (d.type === 'attaque' && ++C.attacks % RELICS.croc.v === 0 && trigger('croc')) G.energy(1);
+    if (cost === 0 && trigger('thyrse')) alive().forEach(e => damage(e, RELICS.thyrse.v, null));
+    if (spent && trigger('urne')) { G.block(RELICS.urne.v); G.draw(1); }
+    if (!C.hand.length && !C.mirror && trigger('miroir')) { C.mirror = true; G.draw(RELICS.miroir.v); }
     C.sel = null;
     if (!checkEnd()) renderCombat();
     if (C) C.pAnim = false;
@@ -628,6 +638,7 @@
     busy = true;
     hideTip();
     C.sel = null;
+    C.saved = Math.min(RELICS.sablier.v, C.energy);
     if (C.P.st.zen) G.apply(C.P, 'serenity', C.P.st.zen);
     if (C.P.st.serenity) { G.block(C.P.st.serenity); C.P.st.serenity--; }
     if (hasRelic('lotus')) G.block(2);
@@ -754,6 +765,7 @@
     if (chronos) C.chronosShown = true;
     if (chronos) app.querySelector('.hand').scrollLeft = handScroll;
     bindHud();
+    C.pings.clear();
     if (C.kind === 'boss' && !C.awakened && C.enemies.some(e => e.hp > 0 && e.hp <= e.maxHp / 2)) {
       C.awakened = true;
       if (meta.speed !== 'instant') VisualEffects.cinema('Le gardien s’éveille', 'phase');
@@ -835,11 +847,13 @@
   function fuseCards(a, b) {
     const id = a && b && a.uid !== b.uid && fusionOf(a.id, b.id);
     if (!id || busy || C.over) return;
-    if (C.energy < FUSION_COST) { toast(`Fusionner coûte ${FUSION_COST} énergie`); return; }
-    C.energy -= FUSION_COST;
+    const free = !C.fused && hasRelic('philosophale');
+    if (!free && C.energy < FUSION_COST) { toast(`Fusionner coûte ${FUSION_COST} énergie`); return; }
+    if (free) trigger('philosophale'); else C.energy -= FUSION_COST;
     const isNew = !meta.seen.cards.includes(id), made = mkCard(id, a.up || b.up);
     C.hand = C.hand.filter(x => x.uid !== a.uid).map(x => (x.uid === b.uid ? made : x));
     C.sel = null; C.fused = made.uid;
+    if (trigger('chimere')) { G.block(RELICS.chimere.v); G.draw(1); }
     SFX.play('rare');
     renderCombat();
     const el = app.querySelector(`.hand .card[data-uid="${made.uid}"]`);

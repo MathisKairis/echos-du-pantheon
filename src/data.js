@@ -243,6 +243,17 @@ const RELICS = {
   bol:     { name: 'Bol à aumônes',    icon: '🥣', desc: '+12 or après chaque combat.' },
   omamori: { name: 'Omamori', icon: '🧧', desc: 'Ramassage : +6 PV max et une potion d\'Encens sacré.', starter: true,
     onPick: r => { r.maxHp += 6; r.hp += 6; if (r.potions.length < 3 + (r.relics.includes('sistre') ? 1 : 0)) r.potions.push('encens'); } },
+  // Reliques à combos (effets dans game.js, avec un éclat sur l'icône à chaque déclenchement)
+  philosophale: { name: 'Pierre philosophale', icon: '🜍', desc: 'La première fusion de chaque combat est gratuite.' },
+  chimere: { name: 'Griffe de la Chimère', icon: '✦', v: 4, desc: 'Chaque fusion : piochez 1 carte et gagnez 4 armure.' },
+  enclume: { name: "Enclume d'Héphaïstos", icon: '⚒', desc: 'Chaque carte de fusion jouée : +1 Force pour ce combat.' },
+  echo:    { name: "Conque de l'Écho", icon: '🐚', v: 4, desc: 'La 4e carte de chaque tour est jouée deux fois.' },
+  sablier: { name: 'Sablier de Chronos', icon: '⏳', v: 2, desc: "Gardez jusqu'à 2 énergie non dépensée pour le tour suivant." },
+  croc:    { name: 'Croc de Cerbère', icon: '🦷', v: 3, desc: 'Toutes les 3 attaques jouées : +1 énergie.' },
+  thyrse:  { name: 'Thyrse de Dionysos', icon: '🍇', v: 4, desc: 'Chaque carte à 0 énergie jouée : 4 dégâts à tous les ennemis.' },
+  urne:    { name: 'Urne funéraire', icon: '⚱', v: 5, desc: 'Chaque pouvoir ou carte Épuisée joué : +5 armure et piochez 1 carte.' },
+  miroir:  { name: "Miroir d'Amaterasu", icon: '🪞', v: 2, desc: 'Une fois par tour, quand votre main est vide : piochez 2 cartes.' },
+  talos:   { name: 'Cuirasse de Talos', icon: '🛡', v: 10, desc: "Gardez jusqu'à 10 armure d'un tour à l'autre." },
   ambroisie: { name: 'Ambroisie',      icon: '🍯', desc: 'Ramassage : récupérez tous vos PV.', onPick: r => { r.hp = r.maxHp; } },
 };
 

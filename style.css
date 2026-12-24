@@ -55,7 +55,7 @@ b.gold { color: var(--gold); }
 .col { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: min(520px, 92vw); margin: 12px auto; }
 
 /* ---------- HUD */
-.hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 6px 14px; background: #0c0910e6; border-bottom: 2px solid var(--line); z-index: 5; }
+.hud { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 6px 14px; background: #0c0910e6; border-bottom: 2px solid var(--line); z-index: 5; }
 .hud-l { display: flex; align-items: center; gap: 10px; }
 .hud-face { width: 40px; height: 40px; object-fit: contain; }
 .hud-stats { display: flex; flex-direction: column; gap: 3px; }
@@ -66,6 +66,7 @@ b.gold { color: var(--gold); }
 .hud-c { color: var(--dim); font-size: 16px; } .hud-c b { color: var(--ink); }
 .hud-r { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
 .relics { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+@media (min-width: 861px) and (min-height: 501px) { .relics { max-width: max(110px, 100vw - 800px); } } /* tient sur une ligne ou deux sans pousser les boutons */
 .relic-ico { width: 30px; height: 30px; object-fit: contain; }
 .relic { cursor: help; padding: 2px; border-radius: 4px; } .relic:hover { background: #ffffff14; }
 .pots { display: flex; gap: 4px; padding-left: 10px; border-left: 2px solid var(--line); }
